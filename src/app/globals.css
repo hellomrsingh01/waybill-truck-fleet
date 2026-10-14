@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Waybill — freight operations
+   A cool, instrument-panel palette: slate inks with a blue bias, one carbon
+   blue accent, and semantic colours kept deliberately separate from it so a
+   warning never reads as a brand colour.
+   ========================================================================== */
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-ink-50:  #F4F6F8;
+  --color-ink-100: #E8ECF0;
+  --color-ink-200: #D2DAE2;
+  --color-ink-300: #AEBBC7;
+  --color-ink-400: #7E8FA0;
+  --color-ink-500: #5C6E7F;
+  --color-ink-600: #445667;
+  --color-ink-700: #33434F;
+  --color-ink-800: #22303B;
+  --color-ink-900: #16222B;
+  --color-ink-950: #0D171E;
+
+  --color-brand-50:  #EDF4FA;
+  --color-brand-100: #D7E6F3;
+  --color-brand-200: #AFCCE6;
+  --color-brand-300: #7FADD5;
+  --color-brand-400: #4E8AC0;
+  --color-brand-500: #2C6DA6;
+  --color-brand-600: #22568A;
+  --color-brand-700: #1C4570;
+  --color-brand-800: #17385A;
+  --color-brand-900: #132E4A;
+
+  --color-good-50:  #E6F2EA;
+  --color-good-500: #2F8757;
+  --color-good-600: #256B46;
+  --color-good-300: #79BD97;
+
+  --color-warn-50:  #FBF1DE;
+  --color-warn-500: #B07C1C;
+  --color-warn-600: #8D6216;
+  --color-warn-300: #E0B25B;
+
+  --color-crit-50:  #FAE9E6;
+  --color-crit-500: #B0433A;
+  --color-crit-600: #8D352E;
+  --color-crit-300: #E08279;
+
+  /* The sidebar keeps its own palette. It is dark in both themes, and its
+     navy is warmer and lighter than the app's near-black ink — so borrowing
+     from the ink scale would either wash it out or bury it. */
+  --font-nav: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-nav-bg:      #1E2B4C;
+  --color-nav-hover:   #2A3861;
+  --color-nav-active:  #3B4A6D;
+  --color-nav-heading: #6D82AC;
+  --color-nav-text:    #D4DBE9;
+  --color-nav-icon:    #96A6C6;
+  --color-nav-muted:   #5A6E96;
+
+  --radius-card: 0.625rem;
+
+  --animate-shimmer: shimmer 2s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes shimmer {
+  0%   { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+@keyframes pulse-ring {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(1.9); }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+:root {
+  --surface:      #FFFFFF;
+  --surface-sunk: #F4F6F8;
+  --surface-raised: #FFFFFF;
+  --page:         #EFF2F5;
+  --line:         #E1E7EC;
+  --line-strong:  #CCD6DE;
+  --text:         #16222B;
+  --text-soft:    #5C6E7F;
+  --text-faint:   #7E8FA0;
+  color-scheme: light;
+}
+
+.dark {
+  --surface:      #16222B;
+  --surface-sunk: #101A22;
+  --surface-raised: #1C2A35;
+  --page:         #0D171E;
+  --line:         #253440;
+  --line-strong:  #32444F;
+  --text:         #E6ECF1;
+  --text-soft:    #9FB0BE;
+  --text-faint:   #7E8FA0;
+  color-scheme: dark;
+}
+
+* { border-color: var(--line); }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Figures line up in columns everywhere they appear */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Small uppercase section labels */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-ink-400); background-clip: content-box; }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,71 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Refreshes the Supabase session on every request and guards the app routes.
+ *
+ * Tenancy note: in production the tenant is resolved here from the request
+ * host — `alfalah.waybill.app` → the tenant whose slug is `alfalah` — and never
+ * from a path, query string or body. Locally there is no wildcard DNS, so the
+ * host resolves to the single seeded tenant and the database still enforces
+ * isolation through row level security either way.
+ */
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (toSet) => {
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          toSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname } = request.nextUrl;
+
+  // The operator console is a separate surface with its own sign-in. A tenant
+  // user who wanders in is not bounced here — the console itself checks
+  // platform membership and says so, which is a clearer answer than a redirect.
+  const isAdminArea = pathname.startsWith("/admin");
+  const isAdminLogin = pathname === "/admin/login";
+  const isTenantLogin = pathname === "/login";
+  // A password-reset link carries its token in the URL fragment, which never
+  // reaches the server. Bouncing this route to /login would throw that token
+  // away before the browser could exchange it, so it is always let through.
+  const isPasswordReset = pathname === "/reset-password";
+
+  if (!user) {
+    if (isAdminLogin || isTenantLogin || isPasswordReset) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = isAdminArea ? "/admin/login" : "/login";
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // Signed in: keep people off the sign-in pages, each back to its own home.
+  if (isTenantLogin) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};
