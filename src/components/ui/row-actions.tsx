@@ -55,7 +55,7 @@ export function RowActions({
       <DropdownMenu.Trigger asChild>
         <button
           aria-label="Row actions"
-          className="grid size-7 place-items-center rounded-md text-[var(--text-faint)] transition-colors hover:bg-[var(--surface-sunk)] hover:text-[var(--text)] data-[state=open]:bg-[var(--surface-sunk)]"
+          className="grid size-7 cursor-pointer place-items-center rounded-md text-[var(--text-faint)] transition-colors hover:bg-[var(--surface-sunk)] hover:text-[var(--text)] data-[state=open]:bg-[var(--surface-sunk)]"
         >
           <MoreHorizontal className="size-4" />
         </button>

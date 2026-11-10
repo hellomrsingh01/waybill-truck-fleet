@@ -3,11 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, Ban, FileCheck2 } from "lucide-react";
+import { Loader2, ArrowRight, Ban, FileCheck2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
 import { TRIP_STATES, STATE_LABEL } from "@/components/ui/trip-state";
-import { advanceTrip } from "./actions";
+import { advanceTrip, invoiceTrips } from "./actions";
+
+const INVOICEABLE = new Set(["delivered", "pod_uploaded", "verified"]);
 
 /** What the person looking at this trip would do next, and nothing else.
  *  A dispatch screen with twelve buttons is a screen nobody uses. */
@@ -105,6 +107,43 @@ export function AdvanceButton({
         </label>
       </Modal>
     </>
+  );
+}
+
+/** Raise an invoice from a delivered trip. The accountant's one write here. */
+export function InvoiceButton({
+  tripId,
+  state,
+  size = "sm",
+}: {
+  tripId: string;
+  state: string;
+  size?: "sm" | "md";
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  if (!INVOICEABLE.has(state)) return null;
+
+  return (
+    <Button
+      size={size}
+      variant="primary"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const res = await invoiceTrips([tripId]);
+        setBusy(false);
+        if (!res.ok) {
+          toast.error(res.error, { duration: 7000 });
+          return;
+        }
+        toast.success(res.message ?? "Invoice raised");
+        router.refresh();
+      }}
+    >
+      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
+      Invoice
+    </Button>
   );
 }
 

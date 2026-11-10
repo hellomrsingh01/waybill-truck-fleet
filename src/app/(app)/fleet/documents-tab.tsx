@@ -42,6 +42,7 @@ export function DocumentsTab({
   q,
   expiry,
   page,
+  canWrite = true,
 }: {
   docs: Doc[];
   drivers: Option[];
@@ -50,6 +51,7 @@ export function DocumentsTab({
   q?: string;
   expiry?: string;
   page: number;
+  canWrite?: boolean;
 }) {
   const matches = (d: Doc, key: string) => {
     const spec = TYPES.find((t) => t.key === key) ?? TYPES[0];
@@ -82,7 +84,7 @@ export function DocumentsTab({
   const total = rows.length;
   const start = (page - 1) * PAGE_SIZE;
   const shown = rows.slice(start, start + PAGE_SIZE);
-  const fields = documentFields(drivers, vehicles);
+  const fields = documentFields(drivers, vehicles, "vehicle");
 
   return (
     <>
@@ -111,7 +113,7 @@ export function DocumentsTab({
                     <Th>Issued by</Th>
                     <Th align="right">Issue date</Th>
                     <Th align="right">Expiry</Th>
-                    <Th align="right"></Th>
+                    {canWrite ? <Th align="right"></Th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -138,6 +140,7 @@ export function DocumentsTab({
                           days={d.days_left === null ? null : Number(d.days_left)}
                         />
                       </Td>
+                      {canWrite ? (
                       <Td align="right">
                         <RowMenu
                           table="documents"
@@ -155,6 +158,7 @@ export function DocumentsTab({
                           }}
                         />
                       </Td>
+                      ) : null}
                     </Tr>
                   ))}
                 </tbody>

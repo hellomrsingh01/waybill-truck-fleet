@@ -8,13 +8,16 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader, Badge, Empty } from "@/components/ui/primitives";
 import { Attachments } from "./attachments";
 import { Reveal } from "@/components/ui/stat";
-import { TripStateBadge, STATE_LABEL, TRIP_STATES } from "@/components/ui/trip-state";
+import { TripStateBadge, STATE_LABEL, TRIP_STATES, driverMayAdvance } from "@/components/ui/trip-state";
 import { ActionFormButton } from "@/components/ui/crud";
 import { expenseFields, fuelFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { today, nowLocal } from "@/lib/options";
 import { money, money2, num, dateTime, shortDate, hours } from "@/lib/format";
-import { AdvanceButton, CancelTripButton } from "../state-control";
+import { AdvanceButton, CancelTripButton, InvoiceButton } from "../state-control";
+import { ApproveTripButton, ReviewChangeButton } from "../approval";
+import { canInvoice, canWriteOps, hidesMoney, isOffice } from "@/lib/roles";
+import { reviewLines } from "@/lib/trip-review";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +28,15 @@ export default async function TripDetail({
 }) {
   const { id } = await params;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
   const [
     { data: trip }, { data: margin }, { data: events }, { data: expenses }, { data: fuel },
     { data: categories }, { data: vendors }, { data: drivers }, { data: vehicles },
+    { data: customers },
     { data: attachments },
+    { data: me },
+    { data: change },
   ] = await Promise.all([
       supabase.from("trips").select("*").eq("id", id).maybeSingle(),
       supabase.from("trip_margin").select("*").eq("id", id).maybeSingle(),
@@ -48,20 +55,46 @@ export default async function TripDetail({
       supabase.from("expense_categories").select("id, code, label").order("sort_order"),
       supabase.from("vendors").select("id, code, name").is("deleted_at", null).order("name"),
       supabase.from("drivers").select("id, code, full_name").is("deleted_at", null).order("code"),
-      supabase.from("vehicles").select("id, code, plate").eq("kind", "truck").is("deleted_at", null).order("code"),
+      supabase.from("vehicles").select("id, code, plate, kind").is("deleted_at", null).order("code"),
+      supabase.from("customers").select("id, name").is("deleted_at", null),
       supabase
         .from("trip_attachments")
         .select("id, path, file_name, mime_type, size_bytes, kind, created_at, profiles(full_name)")
         .eq("trip_id", id)
         .is("deleted_at", null)
         .order("created_at"),
+      user
+        ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("trip_change_requests")
+        .select("id, proposed")
+        .eq("trip_id", id)
+        .eq("status", "pending")
+        .maybeSingle(),
     ]);
 
   if (!trip || !margin) notFound();
 
+  const office = isOffice(me?.role);
+  const driverRole = me?.role === "driver";
+  const showMoney = !hidesMoney(me?.role);
+  const invoicing = canInvoice(me?.role);
+  const canWrite = canWriteOps(me?.role);
+  const proposed = change?.proposed && typeof change.proposed === "object" && !Array.isArray(change.proposed)
+    ? change.proposed as Record<string, unknown>
+    : null;
+  const lines = reviewLines(trip, proposed, {
+    customer: (id) => customers?.find((c) => c.id === id)?.name,
+    vehicle: (id) => {
+      const found = vehicles?.find((v) => v.id === id);
+      return found ? `${found.code} · ${found.plate}` : undefined;
+    },
+  });
+
   const tripOpt = [{ value: trip.id, label: `${trip.trip_no} · ${trip.origin} → ${trip.destination}` }];
   const driverOpts = toOptions(drivers, (d) => `${d.code} · ${d.full_name}`);
-  const vehicleOpts = toOptions(vehicles, (v) => `${v.code} · ${v.plate}`);
+  const vehicleOpts = toOptions((vehicles ?? []).filter((v) => v.kind === "truck"), (v) => `${v.code} · ${v.plate}`);
   const expFields = expenseFields(
     toOptions(categories, (c) => c.label), tripOpt, vehicleOpts, driverOpts,
     toOptions(vendors, (v) => `${v.code} · ${v.name}`),
@@ -112,13 +145,26 @@ export default async function TripDetail({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <TripStateBadge state={trip.state} />
-          {margin.under_rate ? (
+          {trip.awaiting_approval ? <Badge tone="warn">Awaiting approval</Badge> : null}
+          {showMoney && margin.under_rate ? (
             <Badge tone="warn">
               <AlertTriangle className="size-3" /> Below rate card
             </Badge>
           ) : null}
-          <CancelTripButton tripId={trip.id} state={trip.state} />
-          <AdvanceButton tripId={trip.id} state={trip.state} size="md" />
+          {office && !trip.awaiting_approval ? (
+            <CancelTripButton tripId={trip.id} state={trip.state} />
+          ) : null}
+          {trip.awaiting_approval && office ? (
+            <ApproveTripButton tripId={trip.id} tripNo={trip.trip_no} />
+          ) : change && office ? (
+            <ReviewChangeButton requestId={change.id} tripNo={trip.trip_no} lines={lines} />
+          ) : trip.awaiting_approval || !(office || (driverRole && driverMayAdvance(trip.state))) ? (
+            invoicing && !trip.awaiting_approval ? (
+              <InvoiceButton tripId={trip.id} state={trip.state} size="md" />
+            ) : null
+          ) : (
+            <AdvanceButton tripId={trip.id} state={trip.state} size="md" />
+          )}
         </div>
       </div>
 
@@ -177,9 +223,13 @@ export default async function TripDetail({
                 <p className="text-[0.82rem] text-[var(--text-soft)]">
                   <span className="font-medium text-[var(--text)]">
                     {hours(trip.detention_hours)} waiting beyond the free window
-                  </span>{" "}
-                  — billed at {money(trip.detention_charge)}. Computed from the arrival and
-                  departure stamps above, not from anyone&apos;s recollection.
+                  </span>
+                  {showMoney ? (
+                    <>
+                      {" "}— billed at {money(margin.detention_charge)}. Computed from the arrival and
+                      departure stamps above, not from anyone&apos;s recollection.
+                    </>
+                  ) : "."}
                 </p>
               </div>
             ) : null}
@@ -187,20 +237,20 @@ export default async function TripDetail({
         </Reveal>
 
         <div className="flex flex-col gap-4">
-          {/* Margin */}
+          {showMoney ? (
           <Reveal delay={0.06}>
             <Card>
               <CardHeader title="Margin" subtitle="Revenue less everything this trip consumed" />
               <div className="px-5 py-4">
                 <div className="flex items-baseline justify-between border-b pb-3">
                   <span className="text-[0.88rem]">Agreed rate</span>
-                  <span className="tnum font-medium">{money2(trip.agreed_rate)}</span>
+                  <span className="tnum font-medium">{money2(margin.agreed_rate)}</span>
                 </div>
-                {Number(trip.detention_charge) > 0 ? (
+                {Number(margin.detention_charge) > 0 ? (
                   <div className="flex items-baseline justify-between border-b py-2">
                     <span className="text-[0.88rem]">Detention</span>
                     <span className="tnum font-medium text-good-500 dark:text-good-300">
-                      +{money2(trip.detention_charge)}
+                      +{money2(margin.detention_charge)}
                     </span>
                   </div>
                 ) : null}
@@ -230,6 +280,7 @@ export default async function TripDetail({
               </div>
             </Card>
           </Reveal>
+          ) : null}
 
           {/* Assignment */}
           <Reveal delay={0.12}>
@@ -316,10 +367,10 @@ export default async function TripDetail({
         <Reveal delay={0.24}>
           <Card>
             <CardHeader title="Fuel" subtitle="Measured against this truck's own baseline"
-              action={<ActionFormButton table="fuel_logs" label="Log fill" title="Log a fuel fill"
+              action={canWrite ? <ActionFormButton table="fuel_logs" label="Log fill" title="Log a fuel fill"
                 description="The odometer reading is what makes consumption measurable — without it this fill cannot be scored."
                 fields={fFields}
-                defaults={{ ...tripDefaults, filled_at: nowLocal(), unit_price: 2.88 }} />} />
+                defaults={{ ...tripDefaults, filled_at: nowLocal(), unit_price: 2.88 }} /> : undefined} />
             {fuel?.length ? (
               <ul className="divide-y">
                 {fuel.map((f) => (

@@ -15,16 +15,23 @@ export function Modal({
   footer,
   error,
   wide,
+  icon,
+  className,
+  footerClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
   /** Rendered outside the scrolling body so a failure is never below the fold. */
   error?: string | null;
   wide?: boolean;
+  /** A rendered icon, e.g. `<Briefcase className="size-4" />` — never the component itself. */
+  icon?: React.ReactNode;
+  className?: string;
+  footerClassName?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -49,18 +56,26 @@ export function Modal({
                 className={cn(
                   "fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border bg-[var(--surface)] shadow-2xl",
                   wide ? "max-w-3xl" : "max-w-xl",
+                  className,
                 )}
               >
-                <div className="flex items-start justify-between gap-4 border-b px-5 py-3.5">
-                  <div className="min-w-0">
-                    <Dialog.Title className="font-display text-[1.15rem] font-semibold leading-tight">
-                      {title}
-                    </Dialog.Title>
-                    {description ? (
-                      <Dialog.Description className="mt-0.5 text-[0.84rem] text-[var(--text-soft)]">
-                        {description}
-                      </Dialog.Description>
+                <div className={cn("flex justify-between gap-4 border-b px-5 py-3.5", icon ? "items-center" : "items-start")}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {icon ? (
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300">
+                        {icon}
+                      </span>
                     ) : null}
+                    <div className="min-w-0">
+                      <Dialog.Title className="font-display text-[1.15rem] font-semibold leading-tight">
+                        {title}
+                      </Dialog.Title>
+                      {description ? (
+                        <Dialog.Description className="mt-0.5 text-[0.84rem] text-[var(--text-soft)]">
+                          {description}
+                        </Dialog.Description>
+                      ) : null}
+                    </div>
                   </div>
                   <Dialog.Close className="-mr-1 grid size-7 shrink-0 place-items-center rounded-md text-[var(--text-faint)] transition-colors hover:bg-[var(--surface-sunk)] hover:text-[var(--text)]">
                     <X className="size-4" />
@@ -77,7 +92,7 @@ export function Modal({
                 ) : null}
 
                 {footer ? (
-                  <div className="flex items-center justify-end gap-2 border-t bg-[var(--surface-sunk)] px-5 py-3">
+                  <div className={cn("flex items-center justify-end gap-2 border-t bg-[var(--surface-sunk)] px-5 py-3", footerClassName)}>
                     {footer}
                   </div>
                 ) : null}

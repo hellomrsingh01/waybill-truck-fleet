@@ -123,7 +123,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-all duration-150",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium transition-all duration-150",
         "disabled:pointer-events-none disabled:opacity-50",
         size === "sm" ? "h-8 px-3 text-[0.82rem]" : "h-9 px-3.5 text-[0.875rem]",
         BTN[variant],

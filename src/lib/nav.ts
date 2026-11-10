@@ -54,11 +54,18 @@ export const CATALOGUE: Record<NavGroupKey, NavItem[]> = {
   ],
   garage: [
     { href: "/maintenance", label: "Maintenance", icon: "wrench" },
+    { href: "/garage", label: "Garage", icon: "warehouse" },
+    { href: "/inventory", label: "Inventory", icon: "package" },
     { href: "/fuel", label: "Fuel", icon: "fuel" },
     { href: "/operating-costs", label: "Operating costs", icon: "coins" },
   ],
-  people: [{ href: "/drivers", label: "Drivers", icon: "users" }],
+  people: [
+    { href: "/drivers", label: "Employees", icon: "users" },
+    { href: "/timesheets", label: "Timesheets", icon: "calendar" },
+    { href: "/payroll", label: "Payroll", icon: "wallet" },
+  ],
   finance: [
+    { href: "/projects", label: "Projects", icon: "briefcase" },
     { href: "/quotations", label: "Quotations", icon: "signature" },
     { href: "/invoices", label: "Invoices", icon: "file" },
     { href: "/revenue", label: "Revenue", icon: "trending" },
@@ -122,10 +129,14 @@ const isGroupKey = (k: string): k is NavGroupKey =>
  * born in — which is how a page shipped after someone customised their
  * sidebar still reaches them.
  */
-export function resolveNav(saved: unknown): ResolvedNav {
+export function resolveNav(
+  saved: unknown,
+  allowed: ReadonlySet<string> | null = null,
+): ResolvedNav {
   const layout = (saved ?? {}) as Partial<NavLayout>;
   const savedGroups = Array.isArray(layout.groups) ? layout.groups : [];
   const placed = new Set<string>();
+  const allow = (href: string) => !allowed || allowed.has(href);
 
   const groups: ResolvedGroup[] = [];
 
@@ -172,12 +183,17 @@ export function resolveNav(saved: unknown): ResolvedNav {
   const seen = new Set<string>();
   for (const href of Array.isArray(layout.favourites) ? layout.favourites : []) {
     const item = BY_HREF.get(href);
-    if (!item || item.pinned || seen.has(href)) continue;
+    if (!item || item.pinned || seen.has(href) || !allow(href)) continue;
     seen.add(href);
     favourites.push(item);
   }
 
-  return { favourites, groups };
+  return {
+    favourites,
+    groups: groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => allow(i.href)) }))
+      .filter((g) => g.items.length > 0),
+  };
 }
 
 /** The shape written back to the database. */

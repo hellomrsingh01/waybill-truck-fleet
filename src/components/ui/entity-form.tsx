@@ -29,19 +29,31 @@ export type Field = {
   required?: boolean;
   options?: Option[];
   section?: string;
-  span?: 1 | 2;
+  /** 2 fills the row, 3 is a third of it. The default is half. */
+  span?: 1 | 2 | 3;
   hint?: string;
   placeholder?: string;
+  dir?: "rtl";
   step?: string;
+  /** One file, shown as a single chooser. The multi-file picker stays the default. */
+  single?: boolean;
   /** Hide the field unless this other field has one of these values. */
   showWhen?: { field: string; equals: string[] };
+  /** Shown filled in but not editable — a value the server sets anyway. */
+  readOnly?: boolean;
 };
 
 export type FormValues = Record<string, string | number | boolean | null | undefined>;
 
-function Label({ field }: { field: Field }) {
+function Label({ field, plain }: { field: Field; plain?: boolean }) {
   return (
-    <span className="eyebrow mb-1 flex items-center gap-1">
+    <span
+      className={
+        plain
+          ? "mb-1.5 flex items-center gap-0.5 text-[0.82rem] font-medium text-[var(--text)]"
+          : "eyebrow mb-1 flex items-center gap-1"
+      }
+    >
       {field.label}
       {field.required ? <span className="text-crit-500">*</span> : null}
     </span>
@@ -55,21 +67,25 @@ function Control({
   field,
   value,
   onChange,
+  plain,
 }: {
   field: Field;
   value: unknown;
   onChange: (v: string | boolean) => void;
+  plain?: boolean;
 }) {
   const v = value ?? "";
+  const base = plain ? cn(INPUT, "h-10 rounded-lg px-3") : INPUT;
 
   if (field.type === "select") {
     return (
       <select
         id={field.name}
-        className={cn(INPUT, "pr-8")}
+        className={cn(base, "cursor-pointer pr-8")}
         value={String(v)}
         onChange={(e) => onChange(e.target.value)}
         required={field.required}
+        disabled={field.readOnly}
       >
         <option value="">{field.placeholder ?? "Select…"}</option>
         {(field.options ?? []).map((o) => (
@@ -94,7 +110,7 @@ function Control({
         <input
           id={field.name}
           list={listId}
-          className={INPUT}
+          className={base}
           value={String(v)}
           placeholder={field.placeholder}
           onChange={(e) => onChange(e.target.value)}
@@ -114,7 +130,7 @@ function Control({
       <textarea
         id={field.name}
         rows={3}
-        className={cn(INPUT, "h-auto py-2 leading-relaxed")}
+        className={cn(base, "h-auto py-2 leading-relaxed")}
         value={String(v)}
         placeholder={field.placeholder}
         onChange={(e) => onChange(e.target.value)}
@@ -125,7 +141,7 @@ function Control({
 
   if (field.type === "checkbox") {
     return (
-      <label className="flex h-9 items-center gap-2 text-[0.875rem]">
+      <span className="flex min-h-9 cursor-pointer items-center gap-2 text-[0.875rem]">
         <input
           id={field.name}
           type="checkbox"
@@ -133,8 +149,13 @@ function Control({
           onChange={(e) => onChange(e.target.checked)}
           className="size-4 rounded border accent-[var(--color-brand-600)]"
         />
-        {field.hint ?? "Yes"}
-      </label>
+        <span>
+          {field.label}
+          {field.hint ? (
+            <span className="mt-0.5 block text-[0.72rem] text-[var(--text-faint)]">{field.hint}</span>
+          ) : null}
+        </span>
+      </span>
     );
   }
 
@@ -156,7 +177,8 @@ function Control({
         id={field.name}
         type={inputType}
         step={field.step ?? (field.type === "money" ? "0.01" : undefined)}
-        className={cn(INPUT, field.type === "money" && "pl-11 text-right tnum")}
+        dir={field.dir}
+        className={cn(base, field.type === "money" && "pl-11 text-right tnum", field.dir === "rtl" && "text-right")}
         value={String(v)}
         placeholder={field.placeholder}
         onChange={(e) => onChange(e.target.value)}
@@ -177,6 +199,8 @@ export function EntityForm({
   action,
   afterSave,
   wide = true,
+  icon,
+  look = "default",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -191,7 +215,13 @@ export function EntityForm({
    *  Returning a message replaces the toast. */
   afterSave?: (id: string, files: File[]) => Promise<string | void>;
   wide?: boolean;
+  /** A rendered icon for the header tile — an element, never a component. */
+  icon?: React.ReactNode;
+  /** "plain": sentence labels instead of eyebrows, taller inputs, and a footer
+   *  of two equal buttons. Used where a form is a single unsectioned card. */
+  look?: "default" | "plain";
 }) {
+  const plain = look === "plain";
   const router = useRouter();
   const [values, setValues] = React.useState<FormValues>(initial ?? {});
   // Files are held outside `values` on purpose: a File is not a column, and
@@ -231,6 +261,12 @@ export function EntityForm({
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const needsFile = fields.some((f) => f.type === "files" && f.required);
+    if (needsFile && files.length === 0 && !values.file_path) {
+      setBusy(false);
+      setError("Choose a file.");
+      return;
+    }
     const res = await action(values);
     if (!res.ok) {
       setBusy(false);
@@ -274,12 +310,26 @@ export function EntityForm({
       description={description}
       wide={wide}
       error={error}
+      icon={icon}
+      className={plain ? "max-w-2xl" : undefined}
+      footerClassName={plain ? "gap-3 bg-[var(--surface)] py-4" : undefined}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="secondary"
+            className={plain ? "h-10 flex-1 rounded-lg" : undefined}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
-          <Button type="submit" form="entity-form" variant="primary" disabled={busy}>
+          <Button
+            type="submit"
+            form="entity-form"
+            variant="primary"
+            className={plain ? "h-10 flex-1 rounded-lg bg-nav-bg hover:bg-nav-hover active:bg-nav-active" : undefined}
+            disabled={busy}
+          >
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
             {submitLabel}
           </Button>
@@ -295,21 +345,27 @@ export function EntityForm({
               {section ? (
                 <legend className="eyebrow mb-2.5 w-full border-b pb-1.5">{section}</legend>
               ) : null}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
                 {shown.map((f) => (
                   <label
                     key={f.name}
                     htmlFor={f.name}
-                    className={cn("flex min-w-0 flex-col", f.span === 2 && "sm:col-span-2")}
+                    className={cn(
+                      "flex min-w-0 flex-col sm:col-span-3",
+                      f.span === 2 && "sm:col-span-6",
+                      f.span === 3 && "sm:col-span-2",
+                      f.type === "checkbox" && "justify-end",
+                    )}
                   >
-                    <Label field={f} />
+                    {f.type === "checkbox" ? null : <Label field={f} plain={plain} />}
                     {f.type === "files" ? (
-                      <FilePicker files={files} onChange={setFiles} disabled={busy} />
+                      <FilePicker files={files} onChange={setFiles} disabled={busy} single={f.single} />
                     ) : (
                       <Control
                         field={f}
                         value={values[f.name]}
                         onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))}
+                        plain={plain}
                       />
                     )}
                     {f.hint && f.type !== "checkbox" ? (

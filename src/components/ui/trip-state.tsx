@@ -53,6 +53,13 @@ export function TripStateBadge({ state }: { state: string }) {
   );
 }
 
+/** A driver runs the job up to proof of delivery; verifying, invoicing and
+ *  payment are the office's. `advance_trip` enforces the same line. */
+export function driverMayAdvance(state: string) {
+  const i = (TRIP_STATES as readonly string[]).indexOf(state);
+  return i >= 0 && i < TRIP_STATES.indexOf("pod_uploaded");
+}
+
 export function stateIndex(s: string) {
   const i = (TRIP_STATES as readonly string[]).indexOf(s);
   return i < 0 ? 0 : i;

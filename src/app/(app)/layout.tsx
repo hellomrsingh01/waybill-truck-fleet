@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Nav } from "@/components/shell/nav";
 import { Topbar } from "@/components/shell/topbar";
+import { canAccessPath, hidesMoney, isMechanic, navHrefsFor } from "@/lib/roles";
 
 export default async function AppLayout({
   children,
@@ -34,6 +35,14 @@ export default async function AppLayout({
     .eq("profile_id", user.id)
     .maybeSingle();
 
+  const moneyHidden = hidesMoney(profile?.role);
+  const mechanic = isMechanic(profile?.role);
+
+  let expiringDocsQuery = supabase.from("document_expiries")
+    .select("id", { count: "exact", head: true })
+    .in("state", ["expiring", "expired"]);
+  if (mechanic) expiringDocsQuery = expiringDocsQuery.eq("owner_kind", "vehicle");
+
   // Badge counts: things that need a human to do something.
   const [
     { count: pendingExpenses }, { count: expiringDocs },
@@ -42,16 +51,21 @@ export default async function AppLayout({
   ] = await Promise.all([
     supabase.from("expenses").select("id", { count: "exact", head: true })
       .eq("status", "submitted").is("deleted_at", null),
-    supabase.from("document_expiries").select("id", { count: "exact", head: true })
-      .in("state", ["expiring", "expired"]),
-    supabase.from("entry_disputes").select("id", { count: "exact", head: true })
-      .eq("status", "open"),
+    expiringDocsQuery,
+    moneyHidden || !canAccessPath(profile?.role, "/partners")
+      ? Promise.resolve({ count: 0 })
+      : supabase.from("entry_disputes").select("id", { count: "exact", head: true })
+          .eq("status", "open"),
     supabase.from("traffic_fines").select("id", { count: "exact", head: true })
       .not("status", "in", "(paid,waived)").is("deleted_at", null),
-    supabase.from("supplier_bills").select("id", { count: "exact", head: true })
-      .eq("status", "pending").is("deleted_at", null),
-    supabase.from("quotations").select("id", { count: "exact", head: true })
-      .eq("status", "sent").is("deleted_at", null),
+    moneyHidden
+      ? Promise.resolve({ count: 0 })
+      : supabase.from("supplier_bills").select("id", { count: "exact", head: true })
+          .eq("status", "pending").is("deleted_at", null),
+    moneyHidden
+      ? Promise.resolve({ count: 0 })
+      : supabase.from("quotations").select("id", { count: "exact", head: true })
+          .eq("status", "sent").is("deleted_at", null),
   ]);
 
   const counts: Record<string, number> = {
@@ -59,9 +73,11 @@ export default async function AppLayout({
     "/compliance": expiringDocs ?? 0,
     "/documents": expiringDocs ?? 0,
     "/fines": openFines ?? 0,
-    "/partners": openDisputes ?? 0,
-    "/bills": pendingBills ?? 0,
-    "/quotations": openQuotes ?? 0,
+    ...(!moneyHidden ? {
+      "/partners": openDisputes ?? 0,
+      "/bills": pendingBills ?? 0,
+      "/quotations": openQuotes ?? 0,
+    } : {}),
   };
 
   return (
@@ -94,7 +110,11 @@ export default async function AppLayout({
           </span>
         </Link>
 
-        <Nav counts={counts} saved={navPrefs?.layout ?? null} />
+        <Nav
+          counts={counts}
+          saved={navPrefs?.layout ?? null}
+          allowedHrefs={navHrefsFor(profile?.role)}
+        />
 
         <div className="mt-auto px-5 py-4">
           <p className="text-[0.68rem] leading-relaxed text-nav-muted">

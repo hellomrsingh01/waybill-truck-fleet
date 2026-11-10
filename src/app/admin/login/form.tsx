@@ -38,12 +38,12 @@ export function AdminLoginForm() {
       onSubmit={submit}
       className="flex flex-col gap-3"
     >
-      <h1 className="font-display text-[1.6rem] font-bold leading-tight text-white">
+      <h1 className="font-display text-[1.6rem] font-bold leading-tight">
         Operator sign in
       </h1>
 
       <label className="mt-2 flex flex-col gap-1.5">
-        <span className="font-display text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-400">
+        <span className="font-display text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--text-faint)]">
           Email
         </span>
         <input
@@ -52,12 +52,12 @@ export function AdminLoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="h-10 rounded-md border border-ink-700 bg-ink-900 px-3 text-[0.9rem] text-white outline-none transition-colors placeholder:text-ink-600 focus:border-crit-500"
+          className="h-10 rounded-md border bg-[var(--surface)] px-3 text-[0.9rem] outline-none transition-colors placeholder:text-[var(--text-faint)] focus:border-crit-500"
         />
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="font-display text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-400">
+        <span className="font-display text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[var(--text-faint)]">
           Password
         </span>
         <input
@@ -67,12 +67,12 @@ export function AdminLoginForm() {
           onChange={(e) => setPassword(e.target.value)}
           required
           autoFocus
-          className="h-10 rounded-md border border-ink-700 bg-ink-900 px-3 text-[0.9rem] text-white outline-none transition-colors focus:border-crit-500"
+          className="h-10 rounded-md border bg-[var(--surface)] px-3 text-[0.9rem] outline-none transition-colors focus:border-crit-500"
         />
       </label>
 
       {error ? (
-        <p className="flex items-start gap-2 rounded-md border border-crit-500/40 bg-crit-500/10 px-3 py-2 text-[0.82rem] text-crit-300">
+        <p className="flex items-start gap-2 rounded-md border border-crit-500/40 bg-crit-500/10 px-3 py-2 text-[0.82rem] text-crit-600 dark:text-crit-300">
           <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
           {error}
         </p>

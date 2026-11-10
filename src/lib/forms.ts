@@ -44,27 +44,30 @@ export const vehicleFields = (): Field[] => [
   { name: "notes", label: "Notes", type: "textarea", span: 2, section: "Commercials" },
 ];
 
-export const driverFields = (vehicles: Option[]): Field[] => [
-  { name: "code", label: "Driver number", required: true, section: "Identity", placeholder: "DRV-07" },
-  { name: "full_name", label: "Full name", required: true, section: "Identity" },
-  { name: "phone", label: "Mobile", type: "tel", required: true, section: "Identity", hint: "Used for the app invite and OTP" },
-  { name: "alt_phone", label: "Alternate number", type: "tel", section: "Identity" },
-  { name: "nationality", label: "Nationality", section: "Identity" },
-  { name: "date_of_birth", label: "Date of birth", type: "date", section: "Identity" },
-  { name: "language", label: "Language", type: "select", options: O.LANGUAGES, section: "Identity", hint: "Drives the language of his app screens" },
-  { name: "status", label: "Status", type: "select", options: O.DRIVER_STATUS, section: "Identity" },
-  { name: "licence_no", label: "Licence number", section: "Employment" },
-  { name: "licence_classes", label: "Licence classes", section: "Employment", placeholder: "Heavy 4" },
-  { name: "join_date", label: "Joined on", type: "date", section: "Employment" },
-  { name: "sponsor_entity", label: "Sponsored by", section: "Employment", hint: "Matters when a driver is sponsored by one company and drives for another" },
-  { name: "default_vehicle_id", label: "Usual truck", type: "select", options: vehicles, section: "Employment" },
-  { name: "base_salary", label: "Base salary / month", type: "money", section: "Pay" },
-  { name: "per_trip_rate", label: "Per trip", type: "money", section: "Pay" },
-  { name: "per_km_rate", label: "Per kilometre", type: "money", step: "0.01", section: "Pay" },
-  { name: "overtime_rate", label: "Overtime / hour", type: "money", section: "Pay" },
-  { name: "per_diem", label: "Per diem", type: "money", section: "Pay", hint: "Overnight and cross-border" },
-  { name: "emergency_name", label: "Emergency contact", section: "Pay" },
-  { name: "emergency_phone", label: "Emergency number", type: "tel", section: "Pay" },
+export const driverFields = (): Field[] => [
+  { name: "code", label: "Employee number", required: true, section: "Personal information", placeholder: "e.g. EMP-001" },
+  { name: "full_name", label: "Full name", required: true, section: "Personal information", placeholder: "Full name in English" },
+  { name: "full_name_ar", label: "Full name (Arabic)", section: "Personal information", placeholder: "الاسم الكامل بالعربية", dir: "rtl" },
+  { name: "date_of_birth", label: "Date of birth", type: "date", section: "Personal information" },
+  { name: "nationality", label: "Nationality", section: "Personal information", placeholder: "e.g. Indian" },
+  { name: "position", label: "Position", section: "Personal information", placeholder: "e.g. Driver" },
+  { name: "status", label: "Employment status", type: "select", options: O.DRIVER_STATUS, required: true, section: "Employment information" },
+  { name: "join_date", label: "Joining date", type: "date", section: "Employment information" },
+  { name: "employee_type", label: "Employee type", section: "Employment information", placeholder: "e.g. Full-time" },
+  { name: "classification", label: "Employee classification", section: "Employment information", placeholder: "e.g. Skilled" },
+  { name: "visa_designation", label: "Visa designation", section: "Employment information", placeholder: "Visa designation" },
+  { name: "sponsor_entity", label: "Sponsor name", section: "Employment information", placeholder: "Sponsor name" },
+  { name: "emirates_id", label: "Emirates ID number", section: "Document information", placeholder: "784-XXXX-XXXXXXX-X" },
+  { name: "emirates_id_expires", label: "Emirates ID expiry date", type: "date", section: "Document information" },
+  { name: "visa_number", label: "Visa number", section: "Document information", placeholder: "Visa number", span: 3 },
+  { name: "visa_status", label: "Visa status", type: "select", options: O.VISA_STATUS, section: "Document information", placeholder: "Select status", span: 3 },
+  { name: "visa_expires", label: "Visa expiry date", type: "date", section: "Document information", span: 3 },
+  { name: "passport_number", label: "Passport number", section: "Document information", placeholder: "Passport number" },
+  { name: "passport_expires", label: "Passport expiry date", type: "date", section: "Document information" },
+  { name: "insurance_type", label: "Medical insurance type", section: "Document information", placeholder: "e.g. Basic, Enhanced, Premium" },
+  { name: "insurance_expires", label: "Medical insurance expiry", type: "date", section: "Document information" },
+  { name: "work_permit_status", label: "Work permit status", section: "Document information", placeholder: "Work permit status", span: 2 },
+  { name: "accommodation_provided", label: "Accommodation provided", type: "checkbox", section: "Accommodation" },
 ];
 
 export const customerFields = (): Field[] => [
@@ -149,6 +152,10 @@ export const fuelFields = (vehicles: Option[], drivers: Option[], trips: Option[
   { name: "litres", label: "Litres", type: "number", step: "0.1", required: true },
   { name: "unit_price", label: "Price per litre", type: "money", step: "0.001" },
   {
+    name: "full_tank", label: "Tank was filled", type: "checkbox",
+    hint: "Tick only when this fill took the tank to full. The date is this fill's time.",
+  },
+  {
     name: "odometer", label: "Odometer", type: "number",
     hint: "Consumption is measured between this reading and the previous fill",
   },
@@ -175,7 +182,92 @@ export const maintenanceFields = (vehicles: Option[]): Field[] => [
   { name: "labour_cost", label: "Labour", type: "money", section: "Cost" },
 ];
 
-export const documentFields = (drivers: Option[], vehicles: Option[]): Field[] => [
+export const serviceCenterFields = (): Field[] => [
+  { name: "name", label: "Name", required: true, section: "Center", placeholder: "Service center name" },
+  { name: "specialization", label: "Specialization", type: "select", options: O.SERVICE_SPECIALIZATIONS, section: "Center" },
+  { name: "location", label: "Location", section: "Place", placeholder: "Location / area" },
+  { name: "city", label: "City", section: "Place", placeholder: "Abu Dhabi" },
+  { name: "address", label: "Address", span: 2, section: "Place", placeholder: "Full address" },
+  { name: "contact_name", label: "Contact person", section: "Contact", placeholder: "Primary contact name" },
+  { name: "phone", label: "Phone", type: "tel", section: "Contact", placeholder: "+971 XX XXX XXXX" },
+  { name: "email", label: "Email", type: "email", section: "Contact", placeholder: "contact@servicecenter.ae" },
+  { name: "bay_count", label: "Service bay count", type: "number", section: "Contact" },
+  { name: "is_active", label: "Active", type: "checkbox", section: "Contact" },
+];
+
+export const serviceScheduleFields = (vehicles: Option[]): Field[] => [
+  { name: "vehicle_id", label: "Vehicle", type: "select", options: vehicles, required: true, section: "Service" },
+  { name: "label", label: "Service type", type: "select", options: O.SERVICE_TYPES, required: true, section: "Service" },
+  { name: "description", label: "Description", type: "textarea", span: 2, section: "Service", placeholder: "Optional description for this schedule" },
+  { name: "recurrence_type", label: "Recurrence type", type: "select", options: O.RECURRENCE_TYPES, required: true, section: "Recurrence settings" },
+  { name: "recurrence_value", label: "Recurrence value", type: "number", required: true, section: "Recurrence settings" },
+  { name: "recurrence_unit", label: "Recurrence unit", type: "select", options: O.RECURRENCE_UNITS, required: true, section: "Recurrence settings" },
+  { name: "last_done_on", label: "Last service date", type: "date", section: "Last service" },
+  { name: "last_done_km", label: "Last service km", type: "number", section: "Last service" },
+  { name: "next_due_on", label: "Next service date", type: "date", section: "Next service" },
+  { name: "next_due_km", label: "Next service km", type: "number", section: "Next service" },
+  { name: "remind_days", label: "Remind days before", type: "number", section: "Reminder" },
+  { name: "remind_km", label: "Remind km before", type: "number", section: "Reminder" },
+  { name: "is_active", label: "Active", type: "checkbox", section: "Reminder" },
+];
+
+export const partFields = (suppliers: Option[]): Field[] => [
+  { name: "sku", label: "Product number", required: true, section: "Part details", placeholder: "e.g. PRT-001" },
+  { name: "name", label: "Product name", required: true, section: "Part details", placeholder: "Product name" },
+  { name: "category", label: "Category", type: "select", options: O.PART_CATEGORIES, required: true, section: "Part details" },
+  { name: "unit", label: "Unit of measure", type: "select", options: O.PART_UNITS, section: "Part details" },
+  { name: "description", label: "Description", type: "textarea", span: 2, section: "Part details", placeholder: "Part description…" },
+  { name: "compatible_makes", label: "Compatible makes", section: "Part details", placeholder: "e.g. Toyota, Caterpillar, Komatsu", hint: "Comma-separated list of vehicle makes" },
+  { name: "compatible_models", label: "Compatible models", section: "Part details", placeholder: "e.g. D6R, 320D, WA380", hint: "Comma-separated list of vehicle models" },
+  { name: "quantity", label: "Quantity in stock", type: "number", section: "Stock & pricing" },
+  { name: "reorder_level", label: "Reorder level", type: "number", section: "Stock & pricing" },
+  { name: "reorder_qty", label: "Reorder quantity", type: "number", section: "Stock & pricing" },
+  { name: "unit_cost", label: "Unit cost", type: "money", required: true, section: "Stock & pricing" },
+  { name: "selling_price", label: "Selling price", type: "money", section: "Stock & pricing" },
+  { name: "vendor_id", label: "Supplier", type: "select", options: suppliers, required: true, section: "Supplier & storage" },
+  { name: "supplier_sku", label: "Supplier product number", section: "Supplier & storage", placeholder: "Supplier product number" },
+  { name: "supplier_contact", label: "Supplier contact", span: 2, section: "Supplier & storage", placeholder: "Phone or email" },
+  { name: "location", label: "Storage location", section: "Supplier & storage", placeholder: "e.g. Warehouse A" },
+  { name: "shelf", label: "Shelf number", section: "Supplier & storage", placeholder: "e.g. S1-R3" },
+  { name: "is_active", label: "Active", type: "checkbox", section: "Supplier & storage" },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, section: "Supplier & storage", placeholder: "Additional notes…" },
+];
+
+export const employeeDocumentFields = (employees: Option[], types: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, placeholder: "Select an employee" },
+  { name: "doc_type", label: "Document type", type: "select", options: types, required: true },
+  { name: "number", label: "Document number", span: 2, placeholder: "e.g. AB1234567" },
+  { name: "issued_on", label: "Issue date", type: "date" },
+  { name: "expires_on", label: "Expiry date", type: "date" },
+  { name: "issuing_authority", label: "Issuing authority", span: 2, placeholder: "e.g. Ministry of Interior" },
+  { name: "file", label: "File", type: "files", required: true, span: 2, single: true },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, placeholder: "Optional notes…" },
+];
+
+export const employeeTrainingFields = (employees: Option[], types: Option[], categories: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, placeholder: "Select an employee" },
+  { name: "doc_type", label: "Training type", type: "select", options: types, required: true },
+  { name: "training_category", label: "Category", type: "select", options: categories, span: 2, placeholder: "— Select category —" },
+  { name: "title", label: "Training name", required: true, placeholder: "e.g. Defensive Driving Course" },
+  { name: "issuing_authority", label: "Training provider", placeholder: "e.g. National Safety Council" },
+  { name: "issued_on", label: "Training date", type: "date", required: true },
+  { name: "expires_on", label: "Expiry date", type: "date" },
+  { name: "file", label: "Certificate (optional)", type: "files", single: true },
+  { name: "renewal_cost", label: "Cost (AED)", type: "money", placeholder: "0.00" },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, placeholder: "Additional notes about this training record" },
+];
+
+export function without(fields: Field[], names: string[]): Field[] {
+  const skip = new Set(names);
+  return fields.filter((f) => !skip.has(f.name));
+}
+
+export const documentFields = (
+  drivers: Option[],
+  vehicles: Option[],
+  mode: "all" | "vehicle" = "all",
+): Field[] => {
+  const fields: Field[] = [
   { name: "owner_kind", label: "Belongs to", type: "select", options: O.DOC_OWNERS, required: true, section: "Document" },
   { name: "driver_id", label: "Driver", type: "select", options: drivers, section: "Document", showWhen: { field: "owner_kind", equals: ["driver"] } },
   { name: "vehicle_id", label: "Vehicle", type: "select", options: vehicles, section: "Document", showWhen: { field: "owner_kind", equals: ["vehicle"] } },
@@ -194,7 +286,16 @@ export const documentFields = (drivers: Option[], vehicles: Option[]): Field[] =
   { name: "renewal_cost", label: "Renewal cost", type: "money", section: "Validity" },
   { name: "file_path", label: "File reference", section: "Validity" },
   { name: "notes", label: "Notes", type: "textarea", span: 2, section: "Validity" },
-];
+  ];
+  if (mode !== "vehicle") return fields;
+  return without(fields, ["owner_kind", "driver_id", "renewal_cost"]).map((f) => {
+    if (f.name === "vehicle_id") return { ...f, required: true, showWhen: undefined };
+    if (f.name === "doc_type") {
+      return { ...f, options: O.VEHICLE_DOC_TYPES, placeholder: "Vehicle Registration" };
+    }
+    return f;
+  });
+};
 
 export const fineFields = (vehicles: Option[], drivers: Option[]): Field[] => [
   { name: "reference", label: "Fine number", required: true, section: "Violation" },
@@ -329,4 +430,68 @@ export const quoteFields = (customers: Option[]): Field[] => [
   { name: "decided_on", label: "Decided on", type: "date", section: "Value" },
   { name: "lost_reason", label: "If lost, why", section: "Value", showWhen: { field: "status", equals: ["rejected", "expired"] } },
   { name: "notes", label: "Notes", type: "textarea", span: 2, section: "Value" },
+];
+
+export const payrollRunFields = (): Field[] => [
+  { name: "month", label: "Month", type: "select", options: O.MONTHS, required: true },
+  { name: "year", label: "Year", type: "number", required: true },
+  { name: "branch", label: "Branch", type: "select", options: O.PAYROLL_BRANCHES, required: true, span: 2 },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, placeholder: "Optional notes for this payroll run…" },
+];
+
+export const projectFields = (customers: Option[]): Field[] => [
+  { name: "code", label: "Project Code", required: true, placeholder: "e.g. PRJ-001" },
+  { name: "name", label: "Project Name", required: true, placeholder: "Project name" },
+  { name: "customer_id", label: "Client", type: "select", options: customers, required: true, span: 2, placeholder: "Select a client" },
+  // A plain number box: the currency is in the label, and blank stays blank.
+  { name: "contract_value", label: "Project Value (AED)", type: "number", step: "0.01", placeholder: "0" },
+  { name: "location", label: "Location", required: true, placeholder: "Project location" },
+  { name: "starts_on", label: "Start Date", type: "date" },
+  { name: "ends_on", label: "End Date", type: "date" },
+  { name: "billing_type", label: "Billing Type", type: "select", options: O.PROJECT_BILLING, placeholder: "Select billing type" },
+  { name: "status", label: "Status", type: "select", options: O.PROJECT_STATUS, required: true },
+  { name: "supervisor", label: "Supervisor Name", span: 2, placeholder: "Project supervisor" },
+  { name: "description", label: "Description", type: "textarea", span: 2, placeholder: "Project description…" },
+];
+
+export const bonusFields = (employees: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, span: 2, placeholder: "Select an employee" },
+  { name: "bonus_type", label: "Bonus type", type: "select", options: O.BONUS_TYPES, required: true, span: 2 },
+  { name: "amount", label: "Amount (AED)", type: "money", required: true, placeholder: "0.00" },
+  { name: "bonus_on", label: "Bonus date", type: "date", required: true },
+  { name: "description", label: "Description", type: "textarea", span: 2, placeholder: "Optional notes about this bonus…" },
+];
+
+export const advanceFields = (employees: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, span: 2, placeholder: "Select an employee…" },
+  { name: "requested_on", label: "Request date", type: "date", required: true },
+  { name: "amount", label: "Amount (AED)", type: "money", required: true, placeholder: "0.00" },
+  { name: "reason", label: "Reason", span: 2, placeholder: "Reason for advance request…" },
+  { name: "repayment_method", label: "Repayment method", type: "select", options: O.REPAYMENT_METHODS, required: true, span: 2 },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, placeholder: "Additional notes…" },
+];
+
+export const deductionFields = (employees: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, span: 2, placeholder: "Select an employee" },
+  { name: "deduction_type", label: "Deduction type", type: "select", options: O.DEDUCTION_TYPES, required: true, span: 2 },
+  { name: "description", label: "Description", span: 2, placeholder: "Optional description for this deduction" },
+  { name: "amount", label: "Amount (AED)", type: "money", required: true, placeholder: "0.00" },
+  { name: "is_percentage", label: "Is percentage of base salary", type: "checkbox" },
+  { name: "frequency", label: "Frequency", type: "select", options: O.DEDUCTION_FREQUENCIES, required: true, span: 2 },
+  { name: "effective_from", label: "Effective from", type: "date", required: true },
+  { name: "effective_to", label: "Effective to", type: "date", hint: "Leave empty for ongoing" },
+  { name: "is_active", label: "Active", type: "checkbox", span: 2 },
+];
+
+export const salaryConfigFields = (employees: Option[]): Field[] => [
+  { name: "driver_id", label: "Employee", type: "select", options: employees, required: true, span: 2, placeholder: "Select an employee" },
+  { name: "base_salary", label: "Base salary (AED)", type: "money", required: true, placeholder: "0.00" },
+  { name: "monthly_hours", label: "Standard monthly hours", type: "number", required: true },
+  { name: "hourly_rate", label: "Hourly rate (AED)", type: "money", required: true, span: 2, placeholder: "0.00" },
+  { name: "overtime_multiplier", label: "Overtime multiplier", type: "number", step: "0.01", required: true, span: 3 },
+  { name: "standby_multiplier", label: "Standby multiplier", type: "number", step: "0.01", required: true, span: 3 },
+  { name: "holiday_multiplier", label: "Holiday multiplier", type: "number", step: "0.01", required: true, span: 3 },
+  { name: "payment_mode", label: "Default payment mode", type: "select", options: O.PAYMENT_MODES, required: true },
+  { name: "effective_from", label: "Effective from", type: "date", required: true },
+  { name: "notes", label: "Notes", type: "textarea", span: 2, placeholder: "Additional notes about this salary configuration…" },
 ];

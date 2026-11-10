@@ -4,15 +4,22 @@ import { Card, CardHeader, Table, Th, Td, Tr, Badge, Empty, PageHeader } from "@
 import { StatTile, Reveal } from "@/components/ui/stat";
 import { CreateButton, RowMenu } from "@/components/ui/crud";
 import { ExportButton } from "@/components/ui/toolbar";
-import { fuelFields } from "@/lib/forms";
+import { fuelFields, without } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { nowLocal } from "@/lib/options";
 import { money2, num, dateTime } from "@/lib/format";
+import { canWriteOps, isMechanic } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function FuelPage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const mechanic = isMechanic(me?.role);
+  const canWrite = canWriteOps(me?.role);
   const [{ data: logs }, { data: vehicles }, { data: drivers }, { data: trips }] = await Promise.all([
     supabase.from("fuel_logs").select("*, vehicles(code, plate, baseline_l_per_100km), drivers(full_name)")
       .is("deleted_at", null).order("filled_at", { ascending: false }).limit(120),
@@ -26,11 +33,14 @@ export default async function FuelPage() {
   const anomalies = rows.filter((f) => f.is_anomaly);
   const totalSpend = rows.reduce((a, f) => a + Number(f.amount ?? 0), 0);
   const totalLitres = rows.reduce((a, f) => a + Number(f.litres ?? 0), 0);
-  const fields = fuelFields(
-    toOptions(vehicles, (v) => `${v.code} · ${v.plate}`),
-    toOptions(drivers, (d) => `${d.code} · ${d.full_name}`),
-    toOptions(trips, (t) => `${t.trip_no} · ${t.origin} → ${t.destination}`),
-  );
+  const fields = (() => {
+    const all = fuelFields(
+      toOptions(vehicles, (v) => `${v.code} · ${v.plate}`),
+      toOptions(drivers, (d) => `${d.code} · ${d.full_name}`),
+      toOptions(trips, (t) => `${t.trip_no} · ${t.origin} → ${t.destination}`),
+    );
+    return mechanic ? without(all, ["unit_price"]) : all;
+  })();
   const csv = rows.map((f) => ({
     filled_at: f.filled_at, vehicle: (f.vehicles as { code: string } | null)?.code ?? "",
     litres: f.litres, amount: f.amount, odometer: f.odometer,
@@ -44,22 +54,26 @@ export default async function FuelPage() {
   return (
     <div className="mx-auto max-w-[1400px]">
       <PageHeader
-        eyebrow="Cost & revenue"
+        eyebrow="Workshop"
         title="Fuel"
         subtitle="Every truck builds its own consumption baseline from odometer readings. A fill that breaks the pattern surfaces here — which is how siphoning, invented receipts and fills that never reached the tank become visible."
         action={
           <>
             <ExportButton rows={csv} filename="fuel" />
+            {canWrite ? (
             <CreateButton table="fuel_logs" label="Log fill" fields={fields}
               title="Log a fuel fill"
               description="The odometer reading is what makes consumption measurable. Without it this fill cannot be scored against the baseline."
               defaults={{ filled_at: nowLocal(), unit_price: 2.88 }} />
+            ) : null}
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${mechanic ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
+        {mechanic ? null : (
         <StatTile label="Fuel spend" value={totalSpend} format="money" icon={<Fuel className="size-4" />} />
+        )}
         <StatTile label="Litres purchased" value={totalLitres} format="int" delay={0.05} />
         <StatTile label="Fleet average" value={avg} format="pct" hint="litres per 100 km" icon={<Gauge className="size-4" />} delay={0.1} />
         <StatTile label="Fills outside baseline" value={anomalies.length} format="int" tone={anomalies.length ? "crit" : "good"} icon={<AlertTriangle className="size-4" />} delay={0.15} />
@@ -78,7 +92,8 @@ export default async function FuelPage() {
                 <tr>
                   <Th>When</Th><Th>Truck</Th><Th>Driver</Th><Th align="right">Litres</Th>
                   <Th align="right">Distance</Th><Th align="right">Actual</Th>
-                  <Th align="right">Baseline</Th><Th align="right">Variance</Th><Th align="right">Cost</Th>
+                  <Th align="right">Baseline</Th><Th align="right">Variance</Th>
+                  {mechanic ? null : <Th align="right">Cost</Th>}
                 </tr>
               </thead>
               <tbody>
@@ -98,7 +113,7 @@ export default async function FuelPage() {
                           {Number(f.variance_pct) > 0 ? "+" : ""}{num(f.variance_pct, 0)}%
                         </Badge>
                       </Td>
-                      <Td align="right" className="font-medium">{money2(f.amount)}</Td>
+                      {mechanic ? null : <Td align="right" className="font-medium">{money2(f.amount)}</Td>}
                     </Tr>
                   );
                 })}
@@ -134,7 +149,9 @@ export default async function FuelPage() {
                 <tr>
                   <Th>When</Th><Th>Truck</Th><Th>Station</Th><Th align="right">Litres</Th>
                   <Th align="right">L/100km</Th><Th align="right">Odometer</Th>
-                  <Th>Receipt</Th><Th align="right">Cost</Th><Th align="right"></Th>
+                  <Th>Receipt</Th>
+                  {mechanic ? null : <Th align="right">Cost</Th>}
+                  {canWrite ? <Th align="right"></Th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -143,13 +160,17 @@ export default async function FuelPage() {
                     <Td className="whitespace-nowrap text-[0.82rem]">{dateTime(f.filled_at)}</Td>
                     <Td className="font-mono text-[0.8rem]">{(f.vehicles as { code: string } | null)?.code}</Td>
                     <Td className="text-[0.82rem] text-[var(--text-soft)]">{f.station}</Td>
-                    <Td align="right">{num(f.litres, 1)}</Td>
+                    <Td align="right">
+                      {num(f.litres, 1)}
+                      {f.full_tank ? <span className="mt-0.5 block text-[0.68rem] font-medium text-good-600 dark:text-good-300">Full tank</span> : null}
+                    </Td>
                     <Td align="right" className={f.is_anomaly ? "font-medium text-crit-500 dark:text-crit-300" : ""}>
                       {f.l_per_100km ? num(f.l_per_100km, 1) : "—"}
                     </Td>
                     <Td align="right" className="text-[var(--text-soft)]">{num(f.odometer)}</Td>
                     <Td>{f.receipt_path ? <Badge tone="good">Yes</Badge> : <Badge tone="warn">Missing</Badge>}</Td>
-                    <Td align="right" className="font-medium">{money2(f.amount)}</Td>
+                    {mechanic ? null : <Td align="right" className="font-medium">{money2(f.amount)}</Td>}
+                    {canWrite ? (
                     <Td align="right">
                       <RowMenu table="fuel_logs" id={f.id} fields={fields}
                         subject={`${num(f.litres, 1)} L at ${f.station ?? "—"}`}
@@ -159,8 +180,10 @@ export default async function FuelPage() {
                           trip_id: f.trip_id ?? "", filled_at: String(f.filled_at).slice(0, 16),
                           litres: f.litres, unit_price: f.unit_price, odometer: f.odometer ?? "",
                           station: f.station ?? "", receipt_path: f.receipt_path ?? "",
+                          full_tank: f.full_tank,
                         }} />
                     </Td>
+                    ) : null}
                   </Tr>
                 ))}
               </tbody>

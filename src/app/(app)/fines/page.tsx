@@ -8,6 +8,7 @@ import { fineFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { nowLocal } from "@/lib/options";
 import { money, num, dateTime } from "@/lib/format";
+import { canWriteOps } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,11 @@ export default async function FinesPage({
 }) {
   const { view = "all", q } = await searchParams;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const canWrite = canWriteOps(me?.role);
 
   const [{ data: fines }, { data: vehicles }, { data: drivers }] = await Promise.all([
     supabase
@@ -85,9 +91,11 @@ export default async function FinesPage({
         action={
           <>
             <ExportButton rows={csv} filename="traffic-fines" />
+            {canWrite ? (
             <CreateButton table="traffic_fines" label="Add fine" fields={fields}
               description="Leave the vehicle and driver blank — they are matched from the plate and the time."
               defaults={{ occurred_at: nowLocal(), status: "open", deduct_from_driver: true, black_points: 0 }} />
+            ) : null}
           </>
         }
       />
@@ -119,7 +127,8 @@ export default async function FinesPage({
                 <tr>
                   <Th>Reference</Th><Th>Plate</Th><Th>When</Th><Th>Offence</Th>
                   <Th>Attributed to</Th><Th>Trip</Th><Th align="right">Points</Th>
-                  <Th align="right">Amount</Th><Th>Status</Th><Th align="right"></Th>
+                  <Th align="right">Amount</Th><Th>Status</Th>
+                  {canWrite ? <Th align="right"></Th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -160,6 +169,7 @@ export default async function FinesPage({
                       </Td>
                       <Td align="right" className="font-medium">{money(f.amount)}</Td>
                       <Td><Badge tone={TONE[f.status] ?? "neutral"}>{f.status}</Badge></Td>
+                      {canWrite ? (
                       <Td align="right">
                         <RowMenu table="traffic_fines" id={f.id} subject={f.reference ?? f.plate}
                           voidLabel="Void fine" fields={fields}
@@ -172,6 +182,7 @@ export default async function FinesPage({
                             vehicle_id: f.vehicle_id ?? "", driver_id: f.driver_id ?? "",
                           }} />
                       </Td>
+                      ) : null}
                     </Tr>
                   );
                 })}

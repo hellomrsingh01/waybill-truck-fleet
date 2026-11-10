@@ -8,6 +8,7 @@ import { StatTile, Reveal } from "@/components/ui/stat";
 import { money, num, relative, fullDate } from "@/lib/format";
 import { ProvisionButton, StatusButton, InviteButton } from "./provision";
 import { SignOutButton } from "./sign-out";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function PlatformConsole() {
 
   return (
     <div className="min-h-screen bg-[var(--page)]">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-ink-800 bg-ink-950 px-5">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-[var(--surface)]/85 px-5 backdrop-blur-md">
         <div className="flex items-center gap-2.5">
           <span className="grid size-7 place-items-center rounded bg-crit-500">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden>
@@ -43,19 +44,20 @@ export default async function PlatformConsole() {
                 stroke="white" strokeWidth="1.6" strokeLinejoin="round" />
             </svg>
           </span>
-          <span className="font-display text-[1rem] font-semibold tracking-tight text-white">
+          <span className="font-display text-[1rem] font-semibold tracking-tight">
             Waybill Platform
           </span>
-          <span className="rounded border border-ink-700 px-1.5 py-px text-[0.66rem] font-medium uppercase tracking-wider text-ink-400">
+          <span className="rounded border px-1.5 py-px text-[0.66rem] font-medium uppercase tracking-wider text-[var(--text-faint)]">
             Operator
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <span className="text-right">
-            <span className="block text-[0.82rem] font-medium leading-tight text-white">
+            <span className="block text-[0.82rem] font-medium leading-tight">
               {admin.full_name}
             </span>
-            <span className="block text-[0.7rem] leading-tight text-ink-500">{admin.email}</span>
+            <span className="block text-[0.7rem] leading-tight text-[var(--text-faint)]">{admin.email}</span>
           </span>
           <SignOutButton />
         </div>

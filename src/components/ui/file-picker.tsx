@@ -29,10 +29,12 @@ export function FilePicker({
   files,
   onChange,
   disabled,
+  single,
 }: {
   files: File[];
   onChange: (files: File[]) => void;
   disabled?: boolean;
+  single?: boolean;
 }) {
   const input = React.useRef<HTMLInputElement>(null);
   const [over, setOver] = React.useState(false);
@@ -47,7 +49,42 @@ export function FilePicker({
       else if (!files.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
     }
     setTooBig(rejected);
+    if (single) {
+      const chosen = next[0] ?? incoming[0];
+      if (chosen && chosen.size <= MAX_BYTES) onChange([chosen]);
+      return;
+    }
     if (next.length) onChange([...files, ...next]);
+  }
+
+  if (single) {
+    return (
+      <div className="min-w-0">
+        <label className="flex h-9 cursor-pointer items-center gap-3 rounded-md border bg-[var(--surface)] px-2 text-[0.84rem]">
+          <span className="rounded-md bg-brand-50 px-2.5 py-1 text-[0.8rem] font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+            Choose file
+          </span>
+          <span className={cn("min-w-0 truncate", files[0] ? "text-[var(--text)]" : "text-[var(--text-faint)]")}>
+            {files[0]?.name ?? "No file chosen"}
+          </span>
+          <input
+            type="file"
+            accept={ACCEPT}
+            className="sr-only"
+            disabled={disabled}
+            onChange={(e) => {
+              add(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {tooBig.length ? (
+          <p className="mt-1.5 text-[0.75rem] text-crit-600 dark:text-crit-300">
+            Too large (20 MB limit): {tooBig.join(", ")}
+          </p>
+        ) : null}
+      </div>
+    );
   }
 
   return (

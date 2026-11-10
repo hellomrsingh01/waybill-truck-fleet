@@ -3,18 +3,27 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader, Table, Th, Td, Tr, Badge, Empty, PageHeader } from "@/components/ui/primitives";
 import { StatTile, Reveal } from "@/components/ui/stat";
 import { fullDate, num, money, dateTime } from "@/lib/format";
+import { isMechanic } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function CompliancePage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const mechanic = isMechanic(me?.role);
+
   const [{ data: docs }, { data: fines }] = await Promise.all([
     supabase.from("document_expiries").select("*").order("expires_on"),
-    supabase.from("traffic_fines").select("*, drivers(full_name), vehicles(code)")
-      .is("deleted_at", null).order("occurred_at", { ascending: false }),
+    mechanic
+      ? Promise.resolve({ data: [] })
+      : supabase.from("traffic_fines").select("*, drivers(full_name), vehicles(code)")
+          .is("deleted_at", null).order("occurred_at", { ascending: false }),
   ]);
 
-  const rows = docs ?? [];
+  const rows = (docs ?? []).filter((d) => !mechanic || d.owner_kind === "vehicle");
   const expired = rows.filter((d) => d.state === "expired");
   const expiring = rows.filter((d) => d.state === "expiring");
   const valid = rows.filter((d) => d.state === "valid");
@@ -24,14 +33,18 @@ export default async function CompliancePage() {
       <PageHeader
         eyebrow="Governance"
         title="Compliance"
-        subtitle="One list across drivers, vehicles and the company. A truck or driver with an expired document cannot be assigned a trip — the rule stops the mistake instead of reporting it afterwards."
+        subtitle={mechanic
+          ? "Vehicle papers that keep a truck legal. An expired document blocks dispatch."
+          : "One list across drivers, vehicles and the company. A truck or driver with an expired document cannot be assigned a trip — the rule stops the mistake instead of reporting it afterwards."}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${mechanic ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <StatTile label="Expired" value={expired.length} format="int" tone={expired.length ? "crit" : "good"} icon={<ShieldX className="size-4" />} />
         <StatTile label="Expiring within 60 days" value={expiring.length} format="int" tone={expiring.length ? "warn" : "good"} icon={<ShieldAlert className="size-4" />} delay={0.05} />
         <StatTile label="In order" value={valid.length} format="int" tone="good" icon={<ShieldCheck className="size-4" />} delay={0.1} />
+        {mechanic ? null : (
         <StatTile label="Open traffic fines" value={(fines ?? []).filter((f) => f.status !== "paid" && f.status !== "waived").length} format="int" tone="warn" icon={<Gavel className="size-4" />} delay={0.15} />
+        )}
       </div>
 
       <Reveal delay={0.2}>
@@ -75,6 +88,7 @@ export default async function CompliancePage() {
         </Card>
       </Reveal>
 
+      {mechanic ? null : (
       <Reveal delay={0.26}>
         <Card className="mt-4 overflow-hidden">
           <CardHeader
@@ -115,6 +129,7 @@ export default async function CompliancePage() {
           ) : <Empty title="No fines recorded" />}
         </Card>
       </Reveal>
+      )}
     </div>
   );
 }

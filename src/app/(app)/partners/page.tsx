@@ -11,6 +11,7 @@ import { toOptions } from "@/lib/opts";
 import { today } from "@/lib/options";
 import { money, money2, shortDate, pct, num, relative } from "@/lib/format";
 import { SubmitPeriodButton, ApproveButton } from "./period-actions";
+import { canWriteOps } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,10 @@ export default async function PartnersPage() {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
+  const { data: meProfile } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const canWrite = canWriteOps(meProfile?.role);
 
   const [
     { data: statements },
@@ -78,7 +83,7 @@ export default async function PartnersPage() {
         eyebrow="Governance"
         title="Partner ledger"
         subtitle="One set of figures, visible identically to every partner. Months close only when all of them have signed, and a closed month refuses edits at the database — corrections go in as dated reversing entries, never as changes to history."
-        action={
+        action={canWrite ? (
           <>
             <ActionFormButton table="partner_transactions" label="Post entry" size="md"
               title="Post a ledger entry"
@@ -88,7 +93,7 @@ export default async function PartnersPage() {
               description="Ownership drives how profit is split once a month closes."
               defaults={{ is_active: true, ownership_pct: 0, monthly_salary: 0, joined_on: today() }} />
           </>
-        }
+        ) : undefined}
       />
 
       {/* Position */}
@@ -118,7 +123,7 @@ export default async function PartnersPage() {
                       {r.partner_id === me?.id ? <Badge tone="brand">You</Badge> : null}
                       {(() => {
                         const src = partners?.find((p) => p.id === r.partner_id);
-                        return src ? (
+                        return src && canWrite ? (
                           <RowMenu table="partners" id={src.id} subject={src.name}
                             voidLabel="Remove partner" fields={pFields}
                             initial={{
@@ -167,7 +172,7 @@ export default async function PartnersPage() {
             title="Accounting periods"
             subtitle="A closed month cannot be edited by anyone, including whoever closed it"
             action={
-              !hasCurrentPeriod ? (
+              canWrite && !hasCurrentPeriod ? (
                 <SubmitPeriodButton year={currentYear} month={currentMonth} />
               ) : null
             }

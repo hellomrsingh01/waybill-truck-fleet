@@ -274,3 +274,39 @@ Concretely: row menus say **Void**, never **Delete**, and voiding demands a
 reason. `voidRecord` sets `deleted_at` and `void_reason`; there is no delete
 path in `src/lib/crud.ts` and there should never be one. If a future feature
 seems to need a hard delete, it does not — it needs a filter.
+
+## Trips: who may do what
+
+The money is on `trip_commercials`, not `trips`: owner and driver both sign in
+as `authenticated`, so no column grant can hide a rate from one of them. Only
+owner, partner and operations write that row, through `save_trip_commercials`;
+the accountant reads it. An office create inserts the trip held
+(`awaiting_approval`) and that one call releases it with the rate, so a failed
+rate write leaves the trip in the approval queue, not live at zero.
+
+`advance_trip` is the state machine: one legal next step, or cancel. A driver
+stops at `pod_uploaded`; verifying, invoicing, payment and cancelling are the
+office's. The stage, its `*_at` clocks and `detention_hours` change only while
+`advance_trip` (or `mark_trips_invoiced`) has set its transaction-local flag,
+because detention is billed from those clocks. `trip_next_state` and
+`driverMayAdvance` in `trip-state.tsx` must agree.
+
+`created_by` on trips, partner transactions and driver float is stamped by
+the database from the sign-in (`stamp_created_by`) and cannot be rewritten. Do
+not send it from the app, and give any new table with a creator the same
+trigger rather than trusting the payload.
+
+**An unset setting reads as NULL, and `not NULL` is NULL**, which an `IF`
+treats as false. `current_setting('waybill.x', true) = 'on'` must be wrapped in
+`coalesce(…, false)` or the guard silently waves every write through. This
+shipped once for a few minutes; the isolation suite caught it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

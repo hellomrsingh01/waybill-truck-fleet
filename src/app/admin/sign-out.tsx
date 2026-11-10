@@ -13,7 +13,7 @@ export function SignOutButton() {
         router.push("/admin/login");
         router.refresh();
       }}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-700 px-2.5 text-[0.8rem] text-ink-300 transition-colors hover:bg-ink-900 hover:text-white"
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[0.8rem] text-[var(--text-soft)] transition-colors hover:bg-[var(--surface-sunk)] hover:text-[var(--text)]"
     >
       <LogOut className="size-3.5" /> Sign out
     </button>

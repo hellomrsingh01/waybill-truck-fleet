@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
+import { canWriteBooks, isAccountant, isOffice } from "@/lib/roles";
+import { notifyAssignedDriver } from "@/lib/notify-driver";
 
 /* --------------------------------------------------------------------------
    One generic writer rather than fifteen near-identical ones.
@@ -35,14 +37,20 @@ const TABLES = {
     },
   },
   drivers: {
-    label: "Driver",
+    label: "Employee",
     paths: ["/drivers", "/"],
     cols: {
-      code: "text", full_name: "text", phone: "text", alt_phone: "text",
-      nationality: "text", date_of_birth: "date", licence_no: "text",
-      licence_classes: "text", join_date: "date", sponsor_entity: "text",
-      status: "text", language: "text", base_salary: "num", per_trip_rate: "num",
-      per_km_rate: "num", overtime_rate: "num", per_diem: "num",
+      code: "text", full_name: "text", full_name_ar: "text", phone: "text", alt_phone: "text",
+      nationality: "text", date_of_birth: "date", position: "text",
+      licence_no: "text", licence_classes: "text", join_date: "date",
+      employee_type: "text", classification: "text", visa_designation: "text",
+      sponsor_entity: "text", status: "text", language: "text",
+      emirates_id: "text", emirates_id_expires: "date", visa_number: "text",
+      visa_status: "text", visa_expires: "date", passport_number: "text",
+      passport_expires: "date", insurance_type: "text", insurance_expires: "date",
+      work_permit_status: "text", accommodation_provided: "bool",
+      base_salary: "num", per_trip_rate: "num", per_km_rate: "num",
+      overtime_rate: "num", per_diem: "num",
       default_vehicle_id: "uuid", emergency_name: "text", emergency_phone: "text",
     },
   },
@@ -72,9 +80,9 @@ const TABLES = {
       trip_no: "text", customer_id: "uuid", vehicle_id: "uuid", trailer_id: "uuid",
       driver_id: "uuid", origin: "text", destination: "text", distance_km: "num",
       cargo_type: "text", weight_tons: "num", packages: "int", seal_no: "text",
-      agreed_rate: "num", card_rate: "num", other_charges: "num", planned_for: "date",
-      odo_start: "num", odo_end: "num", empty_km: "num", subcontracted: "bool",
-      carrier_cost: "num", pod_path: "text", waybill_path: "text", notes: "text",
+      planned_for: "date",
+      odo_start: "num", odo_end: "num", empty_km: "num",
+      pod_path: "text", waybill_path: "text", notes: "text",
     },
   },
   expenses: {
@@ -88,11 +96,84 @@ const TABLES = {
   },
   fuel_logs: {
     label: "Fuel entry",
-    paths: ["/fuel", "/"],
+    paths: ["/fuel", "/fleet", "/"],
     cols: {
       vehicle_id: "uuid", driver_id: "uuid", trip_id: "uuid", filled_at: "ts",
       litres: "num", unit_price: "num", amount: "num", odometer: "num",
-      station: "text", receipt_path: "text",
+      station: "text", receipt_path: "text", full_tank: "bool",
+    },
+  },
+  parts: {
+    label: "Part",
+    paths: ["/inventory"],
+    cols: {
+      sku: "text", name: "text", category: "text", unit: "text", description: "text",
+      compatible_makes: "text", compatible_models: "text",
+      quantity: "num", reorder_level: "num", reorder_qty: "num",
+      unit_cost: "num", selling_price: "num",
+      vendor_id: "uuid", supplier_sku: "text", supplier_contact: "text",
+      location: "text", shelf: "text", is_active: "bool", notes: "text",
+    },
+  },
+  payroll_bonuses: {
+    label: "Bonus",
+    paths: ["/payroll"],
+    cols: {
+      driver_id: "uuid", bonus_type: "text", amount: "num",
+      bonus_on: "date", description: "text",
+    },
+  },
+  payroll_advances: {
+    label: "Advance",
+    paths: ["/payroll"],
+    cols: {
+      driver_id: "uuid", requested_on: "date", amount: "num",
+      reason: "text", repayment_method: "text", notes: "text",
+    },
+  },
+  payroll_deductions: {
+    label: "Deduction",
+    paths: ["/payroll"],
+    cols: {
+      driver_id: "uuid", deduction_type: "text", description: "text",
+      amount: "num", is_percentage: "bool", frequency: "text",
+      effective_from: "date", effective_to: "date", is_active: "bool",
+    },
+  },
+  payroll_runs: {
+    label: "Payroll run",
+    paths: ["/payroll"],
+    cols: {
+      month: "int", year: "int", branch: "text", notes: "text",
+    },
+  },
+  salary_configs: {
+    label: "Salary configuration",
+    paths: ["/payroll"],
+    cols: {
+      driver_id: "uuid", base_salary: "num", monthly_hours: "num", hourly_rate: "num",
+      overtime_multiplier: "num", standby_multiplier: "num", holiday_multiplier: "num",
+      payment_mode: "text", effective_from: "date", notes: "text",
+    },
+  },
+  service_centers: {
+    label: "Service center",
+    paths: ["/garage"],
+    cols: {
+      name: "text", specialization: "text", location: "text", city: "text",
+      address: "text", contact_name: "text", phone: "text", email: "text",
+      bay_count: "int", is_active: "bool",
+    },
+  },
+  service_schedules: {
+    label: "Service schedule",
+    paths: ["/garage", "/maintenance"],
+    cols: {
+      vehicle_id: "uuid", label: "text", description: "text",
+      recurrence_type: "text", recurrence_unit: "text", recurrence_value: "num",
+      last_done_on: "date", last_done_km: "num",
+      next_due_on: "date", next_due_km: "num",
+      remind_days: "int", remind_km: "num", is_active: "bool",
     },
   },
   maintenance: {
@@ -110,6 +191,7 @@ const TABLES = {
     paths: ["/compliance", "/drivers", "/fleet", "/"],
     cols: {
       owner_kind: "text", driver_id: "uuid", vehicle_id: "uuid", doc_type: "text",
+      title: "text", category: "text", training_category: "text",
       number: "text", issued_on: "date", expires_on: "date",
       issuing_authority: "text", file_path: "text", renewal_cost: "num", notes: "text",
     },
@@ -121,6 +203,14 @@ const TABLES = {
       reference: "text", plate: "text", occurred_at: "ts", location: "text",
       offence: "text", amount: "num", black_points: "int", vehicle_id: "uuid",
       driver_id: "uuid", trip_id: "uuid", status: "text", deduct_from_driver: "bool",
+    },
+  },
+  workforce_lists: {
+    label: "List item",
+    paths: ["/drivers"],
+    cols: {
+      kind: "text", name: "text", column_label: "text",
+      in_compliance: "bool", is_active: "bool", sort_order: "int",
     },
   },
   vendors: {
@@ -189,6 +279,15 @@ const TABLES = {
       reference: "text", note: "text",
     },
   },
+  projects: {
+    label: "Project",
+    paths: ["/projects"],
+    cols: {
+      code: "text", name: "text", supervisor: "text", customer_id: "uuid",
+      location: "text", contract_value: "num", billing_type: "text",
+      starts_on: "date", ends_on: "date", status: "text", description: "text",
+    },
+  },
   purchase_orders: {
     label: "Purchase order",
     paths: ["/purchase-orders"],
@@ -220,6 +319,21 @@ const TABLES = {
 
 /** The only tables this module will ever write to. */
 export type CrudTable = keyof typeof TABLES;
+
+/** Yard and sales tables the accountant may read but not write. */
+const ACCOUNTANT_LOCKED: ReadonlySet<CrudTable> = new Set([
+  "vehicles", "drivers", "customers", "rate_cards", "trips", "fuel_logs",
+  "parts", "service_centers", "service_schedules", "maintenance", "documents",
+  "traffic_fines", "workforce_lists", "vendors", "partners", "partner_transactions",
+  "driver_float", "projects", "quotations", "customer_sites",
+]);
+
+/** Receipts, payroll and the chart of accounts — not dispatch. */
+const BOOKS_LOCKED: ReadonlySet<CrudTable> = new Set([
+  "payments", "bill_payments", "accounts",
+  "payroll_bonuses", "payroll_advances", "payroll_deductions", "payroll_runs",
+  "salary_configs", "partners", "partner_transactions",
+]);
 
 function coerce(raw: unknown, type: Col) {
   if (raw === "" || raw === undefined || raw === null) return null;
@@ -261,21 +375,29 @@ async function loose() {
   return (await createClient()) as unknown as SupabaseClient;
 }
 
-async function tenantId() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  // Row level security lets a user see every profile in their own tenant, so
-  // this must be scoped to them — an unfiltered .single() matches all of them
-  // and fails.
-  const { data } = await supabase
-    .from("profiles")
-    .select("tenant_id")
-    .eq("id", user.id)
-    .single();
-  return data?.tenant_id ?? null;
+const COMMERCIAL = ["agreed_rate", "card_rate", "other_charges", "carrier_cost", "subcontracted"] as const;
+
+/** A field the form sent but left empty is written as cleared (null), not skipped —
+ *  otherwise blanking the rate-card price would silently keep the old one.
+ *  `save_trip_commercials` turns a cleared not-null amount into 0. */
+function commercialPayload(values: Record<string, unknown>): Record<string, number | boolean | null> | string {
+  const out: Record<string, number | boolean | null> = {};
+  for (const key of COMMERCIAL) {
+    if (!(key in values)) continue;
+    const raw = values[key];
+    if (key === "subcontracted") {
+      out[key] = raw === true || raw === "true" || raw === "on";
+      continue;
+    }
+    if (raw === "" || raw == null) {
+      out[key] = null;
+      continue;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n >= 1e12) return "Enter amounts as positive numbers";
+    out[key] = n;
+  }
+  return out;
 }
 
 export async function saveRecord(
@@ -287,30 +409,101 @@ export async function saveRecord(
   if (!spec) return fail(`Unknown record type "${table}"`);
 
   try {
-    const supabase = await loose();
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return fail("Not signed in");
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("role, tenant_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!me) return fail("Not signed in");
+
+    if (isAccountant(me.role) && ACCOUNTANT_LOCKED.has(table)) {
+      return fail("You can view this, but you cannot change it");
+    }
+    if (!canWriteBooks(me.role) && BOOKS_LOCKED.has(table)) {
+      return fail("You can view this, but you cannot change it");
+    }
+
+    if (table === "trips") {
+      if (me.role === "accountant" || me.role === "mechanic") {
+        return fail("You cannot change a trip");
+      }
+      if (me.role === "driver" && id) {
+        const { data: existing } = await supabase
+          .from("trips")
+          .select("awaiting_approval")
+          .eq("id", id)
+          .maybeSingle();
+        if (!existing?.awaiting_approval) return fail("Submit this change for approval");
+      }
+    }
+
+    const writer = await loose();
     const payload = clean(table, values);
+    if (table === "trips" && me.role === "driver") delete payload.driver_id;
+    const money = table === "trips" && isOffice(me.role) ? commercialPayload(values) : null;
+    if (typeof money === "string") return fail(money);
 
     if (id) {
-      const { data, error } = await supabase
+      const { data, error } = await writer
         .from(table)
         .update(payload)
         .eq("id", id)
         .select("id")
         .single();
       if (error) throw error;
+      if (money && Object.keys(money).length) {
+        const { error: moneyErr } = await supabase.rpc("save_trip_commercials", {
+          p_trip: id,
+          p_money: money,
+          p_release: false,
+        });
+        if (moneyErr) throw moneyErr;
+      }
+      if (table === "trips" && isOffice(me.role)) {
+        const { data: trip } = await supabase
+          .from("trips")
+          .select("id, tenant_id, trip_no, planned_for, origin, destination, driver_id")
+          .eq("id", id)
+          .maybeSingle();
+        if (trip?.driver_id) await notifyAssignedDriver(supabase, { ...trip, driver_id: trip.driver_id });
+      }
       spec.paths.forEach((p) => revalidatePath(p));
       return ok({ id: data.id }, `${spec.label} updated`);
     }
 
-    const tenant = await tenantId();
-    if (!tenant) return fail("Could not resolve your company — try signing in again");
-
-    const { data, error } = await supabase
+    // An office trip is inserted held, and the rate write releases it in the
+    // same transaction. If that write fails the trip waits in the approval
+    // queue instead of going live at a zero rate.
+    const { data, error } = await writer
       .from(table)
-      .insert({ ...payload, tenant_id: tenant })
+      .insert({ ...payload, tenant_id: me.tenant_id, ...(money ? { awaiting_approval: true } : {}) })
       .select("id")
       .single();
     if (error) throw error;
+    if (money) {
+      const { error: moneyErr } = await supabase.rpc("save_trip_commercials", {
+        p_trip: data.id,
+        p_money: money,
+        p_release: true,
+      });
+      if (moneyErr) {
+        spec.paths.forEach((p) => revalidatePath(p));
+        return fail(`The trip was saved but its rate was not (${moneyErr.message}). It is waiting for approval — set the rate there.`);
+      }
+    }
+    if (table === "trips" && isOffice(me.role)) {
+      const { data: trip } = await supabase
+        .from("trips")
+        .select("id, tenant_id, trip_no, planned_for, origin, destination, driver_id")
+        .eq("id", data.id)
+        .maybeSingle();
+      if (trip?.driver_id) await notifyAssignedDriver(supabase, { ...trip, driver_id: trip.driver_id });
+    }
     spec.paths.forEach((p) => revalidatePath(p));
     return ok({ id: data.id }, `${spec.label} created`);
   } catch (e) {
@@ -328,8 +521,25 @@ export async function voidRecord(
   const spec: TableSpec | undefined = TABLES[table];
   if (!spec) return fail(`Unknown record type "${table}"`);
   try {
-    const supabase = await loose();
-    const { error } = await supabase
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return fail("Not signed in");
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!me) return fail("Not signed in");
+    if (isAccountant(me.role) && ACCOUNTANT_LOCKED.has(table)) {
+      return fail("You can view this, but you cannot change it");
+    }
+    if (!canWriteBooks(me.role) && BOOKS_LOCKED.has(table)) {
+      return fail("You can view this, but you cannot change it");
+    }
+    const writer = await loose();
+    const { error } = await writer
       .from(table)
       .update({ deleted_at: new Date().toISOString(), void_reason: reason })
       .eq("id", id);

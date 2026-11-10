@@ -131,9 +131,9 @@ select '  Files ----------------------------------------------------------------
 -- treatment as everything else.
 begin;
   set local role postgres;
-  insert into trips (id, tenant_id, trip_no, customer_id, origin, destination, planned_for, agreed_rate)
+  insert into trips (id, tenant_id, trip_no, customer_id, origin, destination, planned_for)
   values ('11111111-aaaa-4aaa-aaaa-aaaaaaaaaaaa','11111111-1111-1111-1111-111111111111',
-          'TR-FILE-TEST','e0000000-0000-0000-0000-000000000001','A','B',current_date,100);
+          'TR-FILE-TEST','e0000000-0000-0000-0000-000000000001','A','B',current_date);
   insert into trip_attachments (tenant_id, trip_id, path, file_name, mime_type)
   values ('11111111-1111-1111-1111-111111111111','11111111-aaaa-4aaa-aaaa-aaaaaaaaaaaa',
           '11111111-1111-1111-1111-111111111111/11111111-aaaa-4aaa-aaaa-aaaaaaaaaaaa/note.png',
@@ -248,6 +248,329 @@ begin;
   select _ck('Tenant user cannot read platform_admins',
     (select count(*) from platform_admins) = 0);
 rollback;
+
+select '';
+select '  Trip money, notices and proposals ----------------------------------';
+
+begin;
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000005","role":"authenticated"}';
+
+  select _ck('Driver: cannot read trip commercials',
+    (select count(*) from trip_commercials) = 0);
+  select _ck('Driver: trip margin hides the agreed rate',
+    not exists (select 1 from trip_margin where agreed_rate is not null));
+  select _ck('Driver: trip margin hides revenue',
+    not exists (select 1 from trip_margin where revenue is not null));
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      update trips set detention_hours = 99
+      where id = (
+        select id from trips
+        where driver_id = auth_driver_id() and deleted_at is null
+        limit 1
+      );
+    exception when others then refused := true;
+    end;
+    if not refused then raise exception 'FAIL: driver wrote detention hours directly'; end if;
+    raise notice '  PASS  Driver: cannot write detention directly';
+  end $$;
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      update trips set state = 'cancelled'
+      where id = (
+        select id from trips
+        where driver_id = auth_driver_id() and deleted_at is null and state <> 'cancelled'
+        limit 1
+      );
+    exception when others then refused := true;
+    end;
+    if not refused then raise exception 'FAIL: driver changed trip state directly'; end if;
+    raise notice '  PASS  Driver: cannot change state except through the next step';
+  end $$;
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      perform apply_detention_charge(
+        (select id from trips where driver_id = auth_driver_id() and deleted_at is null limit 1),
+        99999
+      );
+    exception when others then refused := true;
+    end;
+    if not refused then raise exception 'FAIL: driver set a detention charge'; end if;
+    raise notice '  PASS  Driver: cannot set a detention charge';
+  end $$;
+rollback;
+
+begin;
+  set local role postgres;
+  delete from notifications;
+  insert into notifications (tenant_id, profile_id, title, body) values
+    ('11111111-1111-1111-1111-111111111111','a0000000-0000-0000-0000-000000000005',
+     'Trip TR-1', 'Load at A, deliver to B.'),
+    ('11111111-1111-1111-1111-111111111111','a0000000-0000-0000-0000-000000000001',
+     'Trip TR-2', 'Load at C, deliver to D.');
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000005","role":"authenticated"}';
+
+  select _ck('Notices: a driver sees exactly their own',
+    (select count(*) from notifications) = 1);
+  select _ck('Notices: a colleague''s notice is invisible',
+    not exists (select 1 from notifications
+                 where profile_id = 'a0000000-0000-0000-0000-000000000001'));
+
+  do $$
+  declare n int;
+  begin
+    update notifications set read_at = now()
+     where profile_id = 'a0000000-0000-0000-0000-000000000001';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: marked a colleague''s notice read'; end if;
+    raise notice '  PASS  Notices: cannot mark a colleague''s notice read';
+  end $$;
+rollback;
+
+begin;
+  set local role postgres;
+  insert into trip_change_requests (id, tenant_id, trip_id, proposed, status, submitted_by)
+  select 'c0000000-0000-4000-8000-0000000000c1', t.tenant_id, t.id,
+         '{"destination":"Fujairah"}'::jsonb, 'pending', 'a0000000-0000-0000-0000-000000000005'
+  from trips t
+  where t.driver_id = 'd0000000-0000-0000-0000-000000000001'
+    and t.deleted_at is null and not t.awaiting_approval
+  limit 1;
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000005","role":"authenticated"}';
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      update trip_change_requests
+         set trip_id = (
+           select id from trips
+           where driver_id is distinct from auth_driver_id() and deleted_at is null
+           limit 1
+         )
+       where id = 'c0000000-0000-4000-8000-0000000000c1';
+    exception when others then refused := true;
+    end;
+    if not refused then raise exception 'FAIL: driver pointed a change at another trip'; end if;
+    raise notice '  PASS  Driver: cannot point a change at someone else''s trip';
+  end $$;
+rollback;
+
+select '';
+select '  Trip lifecycle ------------------------------------------------------';
+
+-- Two of Balwinder's trips, put at the start of the chain and at proof of
+-- delivery. The ids travel in transaction-local settings, because psql
+-- variables do not reach inside a DO block.
+begin;
+  set local role postgres;
+  do $$
+  begin
+    perform set_config('waybill_test.early', id::text, true) from trips
+     where driver_id = 'd0000000-0000-0000-0000-000000000001' and deleted_at is null
+     order by planned_for desc, id limit 1;
+    perform set_config('waybill_test.pod', id::text, true) from trips
+     where driver_id = 'd0000000-0000-0000-0000-000000000001' and deleted_at is null
+     order by planned_for desc, id offset 1 limit 1;
+    update trips set state = 'created', awaiting_approval = false
+     where id = current_setting('waybill_test.early')::uuid;
+    update trips set state = 'pod_uploaded', awaiting_approval = false
+     where id = current_setting('waybill_test.pod')::uuid;
+  end $$;
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000005","role":"authenticated"}';
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      perform advance_trip(current_setting('waybill_test.early')::uuid, 'paid');
+    exception when others then refused := sqlerrm like 'A trip that is created moves to assigned next%';
+    end;
+    if not refused then raise exception 'FAIL: driver skipped from created to paid'; end if;
+    raise notice '  PASS  Driver: cannot skip a stage';
+  end $$;
+
+  select _ck('Driver: can still take the next step',
+    (advance_trip(current_setting('waybill_test.early')::uuid, 'assigned')).state = 'assigned');
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      perform advance_trip(current_setting('waybill_test.pod')::uuid, 'verified');
+    exception when others then refused := sqlerrm like 'The office takes the trip from here%';
+    end;
+    if not refused then raise exception 'FAIL: driver verified their own proof of delivery'; end if;
+    raise notice '  PASS  Driver: cannot verify their own proof of delivery';
+  end $$;
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      update trips set at_loading_at = now() - interval '3 days'
+       where id = current_setting('waybill_test.pod')::uuid;
+    exception when others then refused := sqlerrm like 'A trip moves only through its next step%';
+    end;
+    if not refused then raise exception 'FAIL: driver backdated the loading arrival'; end if;
+    raise notice '  PASS  Driver: cannot rewrite the clocks detention is billed from';
+  end $$;
+rollback;
+
+begin;
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004","role":"authenticated"}';
+
+  select _ck('Accountant: reads trip commercials',
+    (select count(*) from trip_commercials) > 0);
+
+  do $$
+  declare n int;
+  begin
+    update trip_commercials set agreed_rate = 1
+     where trip_id = (select trip_id from trip_commercials order by trip_id limit 1);
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'FAIL: accountant wrote a trip rate'; end if;
+    raise notice '  PASS  Accountant: cannot set a trip rate';
+  end $$;
+rollback;
+
+-- A proposal on a billed trip, and one on a verified trip about to be invoiced.
+begin;
+  set local role postgres;
+  do $$
+  declare v_billed uuid; v_verified uuid;
+  begin
+    select id into v_billed from trips
+     where tenant_id = '11111111-1111-1111-1111-111111111111' and deleted_at is null
+       and state in ('invoiced', 'paid')
+       and not exists (select 1 from trip_change_requests r where r.trip_id = trips.id and r.status = 'pending')
+     order by id limit 1;
+    select id into v_verified from trips
+     where tenant_id = '11111111-1111-1111-1111-111111111111' and deleted_at is null
+       and state not in ('invoiced', 'paid', 'cancelled') and not awaiting_approval
+       and not exists (select 1 from trip_change_requests r where r.trip_id = trips.id and r.status = 'pending')
+     order by id limit 1;
+    update trips set state = 'verified' where id = v_verified;
+    insert into trip_change_requests (id, tenant_id, trip_id, proposed, status, submitted_by) values
+      ('c0000000-0000-4000-8000-0000000000c2', '11111111-1111-1111-1111-111111111111', v_billed,
+       '{"destination":"Fujairah"}', 'pending', 'a0000000-0000-0000-0000-000000000005'),
+      ('c0000000-0000-4000-8000-0000000000c3', '11111111-1111-1111-1111-111111111111', v_verified,
+       '{"destination":"Fujairah"}', 'pending', 'a0000000-0000-0000-0000-000000000005');
+    perform set_config('waybill_test.verified', v_verified::text, true);
+  end $$;
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}';
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      perform decide_trip_change('c0000000-0000-4000-8000-0000000000c2', true);
+    exception when others then refused := sqlerrm like 'This trip is already billed%';
+    end;
+    if not refused then raise exception 'FAIL: applied a change to a billed trip'; end if;
+    raise notice '  PASS  Office: cannot apply a change to a billed trip';
+  end $$;
+
+  do $$
+  begin
+    perform decide_trip_change('c0000000-0000-4000-8000-0000000000c2', false);
+    if (select status from trip_change_requests
+         where id = 'c0000000-0000-4000-8000-0000000000c2') <> 'rejected' then
+      raise exception 'FAIL: rejecting left the change pending';
+    end if;
+    raise notice '  PASS  Office: rejecting closes a change on a billed trip';
+  end $$;
+
+  do $$
+  declare refused boolean := false;
+  begin
+    begin
+      perform mark_trips_invoiced(array[current_setting('waybill_test.verified')::uuid]);
+    exception when others then refused := sqlerrm like '%has a change from the driver waiting%';
+    end;
+    if not refused then raise exception 'FAIL: invoiced a trip with a change waiting'; end if;
+    raise notice '  PASS  Office: cannot invoice a trip with a change waiting';
+  end $$;
+
+  do $$
+  begin
+    update trip_commercials set card_rate = 900
+     where trip_id = current_setting('waybill_test.verified')::uuid;
+    perform save_trip_commercials(current_setting('waybill_test.verified')::uuid, '{"card_rate": null}');
+    if (select card_rate from trip_commercials
+         where trip_id = current_setting('waybill_test.verified')::uuid) is not null then
+      raise exception 'FAIL: clearing the rate-card price kept the old one';
+    end if;
+    raise notice '  PASS  Office: a cleared rate-card price is written as cleared';
+  end $$;
+
+  do $$
+  declare v_trip uuid; refused boolean := false;
+  begin
+    insert into trips (tenant_id, trip_no, customer_id, origin, destination, awaiting_approval)
+    values ('11111111-1111-1111-1111-111111111111', 'TR-SUITE-0001',
+            (select id from customers where deleted_at is null order by id limit 1),
+            'Jebel Ali', 'Abu Dhabi', true)
+    returning id into v_trip;
+
+    begin
+      perform save_trip_commercials(v_trip, '{"agreed_rate": 0}', true);
+    exception when others then refused := sqlerrm like 'Set the agreed rate%';
+    end;
+    if not refused or not (select awaiting_approval from trips where id = v_trip) then
+      raise exception 'FAIL: an office trip went live without a rate';
+    end if;
+
+    perform save_trip_commercials(v_trip, '{"agreed_rate": 1500}', true);
+    if (select awaiting_approval from trips where id = v_trip) then
+      raise exception 'FAIL: an office trip with a rate stayed held';
+    end if;
+    raise notice '  PASS  Office: a new trip goes live only with its rate';
+  end $$;
+
+  -- The creator comes from the sign-in, whatever the insert claims, and stays.
+  do $$
+  declare v_trip uuid;
+  begin
+    insert into trips (tenant_id, trip_no, customer_id, origin, destination, created_by)
+    values ('11111111-1111-1111-1111-111111111111', 'TR-SUITE-0002',
+            (select id from customers where deleted_at is null order by id limit 1),
+            'Jebel Ali', 'Sharjah', 'a0000000-0000-0000-0000-000000000005')
+    returning id into v_trip;
+    if (select created_by from trips where id = v_trip) is distinct from auth.uid() then
+      raise exception 'FAIL: a trip recorded a creator other than the person signed in';
+    end if;
+    update trips set created_by = 'a0000000-0000-0000-0000-000000000005' where id = v_trip;
+    if (select created_by from trips where id = v_trip) is distinct from auth.uid() then
+      raise exception 'FAIL: a trip''s creator was rewritten';
+    end if;
+    raise notice '  PASS  Office: a trip records who created it, and that cannot be rewritten';
+  end $$;
+rollback;
+
+select _ck('Creator is stamped on trips, partner transactions and driver float',
+  (select count(*) from pg_trigger
+    where not tgisinternal and tgfoid = 'stamp_created_by'::regproc
+      and tgrelid::regclass::text in ('trips', 'partner_transactions', 'driver_float')) = 3);
 
 select '';
 select '  Structure -----------------------------------------------------------';

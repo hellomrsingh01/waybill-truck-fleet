@@ -230,13 +230,13 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"doc_type": string,"driver_id": string | null,"expires_on": string | null,"file_path": string | null,"id": string,"issued_on": string | null,"issuing_authority": string | null,"notes": string | null,"number": string | null,"owner_kind": Database["public"]['Enums']["doc_owner"],"renewal_cost": number | null,"tenant_id": string,"updated_at": string,"vehicle_id": string | null,"void_reason": string | null
+                    "category": string,"created_at": string,"deleted_at": string | null,"doc_type": string,"driver_id": string | null,"expires_on": string | null,"file_path": string | null,"id": string,"issued_on": string | null,"issuing_authority": string | null,"notes": string | null,"number": string | null,"owner_kind": Database["public"]['Enums']["doc_owner"],"renewal_cost": number | null,"tenant_id": string,"title": string | null,"training_category": string | null,"updated_at": string,"vehicle_id": string | null,"void_reason": string | null
                   }
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"doc_type": string,"driver_id"?: string | null,"expires_on"?: string | null,"file_path"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"notes"?: string | null,"number"?: string | null,"owner_kind": Database["public"]['Enums']["doc_owner"],"renewal_cost"?: number | null,"tenant_id": string,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null
+                    "category"?: string,"created_at"?: string,"deleted_at"?: string | null,"doc_type": string,"driver_id"?: string | null,"expires_on"?: string | null,"file_path"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"notes"?: string | null,"number"?: string | null,"owner_kind": Database["public"]['Enums']["doc_owner"],"renewal_cost"?: number | null,"tenant_id": string,"title"?: string | null,"training_category"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"doc_type"?: string,"driver_id"?: string | null,"expires_on"?: string | null,"file_path"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"notes"?: string | null,"number"?: string | null,"owner_kind"?: Database["public"]['Enums']["doc_owner"],"renewal_cost"?: number | null,"tenant_id"?: string,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null
+                    "category"?: string,"created_at"?: string,"deleted_at"?: string | null,"doc_type"?: string,"driver_id"?: string | null,"expires_on"?: string | null,"file_path"?: string | null,"id"?: string,"issued_on"?: string | null,"issuing_authority"?: string | null,"notes"?: string | null,"number"?: string | null,"owner_kind"?: Database["public"]['Enums']["doc_owner"],"renewal_cost"?: number | null,"tenant_id"?: string,"title"?: string | null,"training_category"?: string | null,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -340,13 +340,13 @@ isOneToOne: false
                   ]
                 },"drivers": {
                   Row: {
-                    "alt_phone": string | null,"base_salary": number,"code": string,"created_at": string,"date_of_birth": string | null,"default_vehicle_id": string | null,"deleted_at": string | null,"emergency_name": string | null,"emergency_phone": string | null,"float_balance": number,"full_name": string,"id": string,"join_date": string | null,"language": string,"licence_classes": string | null,"licence_no": string | null,"nationality": string | null,"overtime_rate": number,"per_diem": number,"per_km_rate": number,"per_trip_rate": number,"phone": string,"photo_url": string | null,"profile_id": string | null,"sponsor_entity": string | null,"status": Database["public"]['Enums']["driver_status"],"tenant_id": string,"updated_at": string,"void_reason": string | null
+                    "accommodation_provided": boolean,"alt_phone": string | null,"base_salary": number,"classification": string | null,"code": string,"created_at": string,"date_of_birth": string | null,"default_vehicle_id": string | null,"deleted_at": string | null,"emergency_name": string | null,"emergency_phone": string | null,"emirates_id": string | null,"emirates_id_expires": string | null,"employee_type": string | null,"float_balance": number,"full_name": string,"full_name_ar": string | null,"id": string,"insurance_expires": string | null,"insurance_type": string | null,"join_date": string | null,"language": string,"licence_classes": string | null,"licence_no": string | null,"nationality": string | null,"overtime_rate": number,"passport_expires": string | null,"passport_number": string | null,"per_diem": number,"per_km_rate": number,"per_trip_rate": number,"phone": string,"photo_url": string | null,"position": string | null,"profile_id": string | null,"sponsor_entity": string | null,"status": Database["public"]['Enums']["driver_status"],"tenant_id": string,"updated_at": string,"visa_designation": string | null,"visa_expires": string | null,"visa_number": string | null,"visa_status": string | null,"void_reason": string | null,"work_permit_status": string | null
                   }
                   Insert: {
-                    "alt_phone"?: string | null,"base_salary"?: number,"code": string,"created_at"?: string,"date_of_birth"?: string | null,"default_vehicle_id"?: string | null,"deleted_at"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"float_balance"?: number,"full_name": string,"id"?: string,"join_date"?: string | null,"language"?: string,"licence_classes"?: string | null,"licence_no"?: string | null,"nationality"?: string | null,"overtime_rate"?: number,"per_diem"?: number,"per_km_rate"?: number,"per_trip_rate"?: number,"phone": string,"photo_url"?: string | null,"profile_id"?: string | null,"sponsor_entity"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                    "accommodation_provided"?: boolean,"alt_phone"?: string | null,"base_salary"?: number,"classification"?: string | null,"code": string,"created_at"?: string,"date_of_birth"?: string | null,"default_vehicle_id"?: string | null,"deleted_at"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emirates_id"?: string | null,"emirates_id_expires"?: string | null,"employee_type"?: string | null,"float_balance"?: number,"full_name": string,"full_name_ar"?: string | null,"id"?: string,"insurance_expires"?: string | null,"insurance_type"?: string | null,"join_date"?: string | null,"language"?: string,"licence_classes"?: string | null,"licence_no"?: string | null,"nationality"?: string | null,"overtime_rate"?: number,"passport_expires"?: string | null,"passport_number"?: string | null,"per_diem"?: number,"per_km_rate"?: number,"per_trip_rate"?: number,"phone"?: string,"photo_url"?: string | null,"position"?: string | null,"profile_id"?: string | null,"sponsor_entity"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"tenant_id": string,"updated_at"?: string,"visa_designation"?: string | null,"visa_expires"?: string | null,"visa_number"?: string | null,"visa_status"?: string | null,"void_reason"?: string | null,"work_permit_status"?: string | null
                   }
                   Update: {
-                    "alt_phone"?: string | null,"base_salary"?: number,"code"?: string,"created_at"?: string,"date_of_birth"?: string | null,"default_vehicle_id"?: string | null,"deleted_at"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"float_balance"?: number,"full_name"?: string,"id"?: string,"join_date"?: string | null,"language"?: string,"licence_classes"?: string | null,"licence_no"?: string | null,"nationality"?: string | null,"overtime_rate"?: number,"per_diem"?: number,"per_km_rate"?: number,"per_trip_rate"?: number,"phone"?: string,"photo_url"?: string | null,"profile_id"?: string | null,"sponsor_entity"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                    "accommodation_provided"?: boolean,"alt_phone"?: string | null,"base_salary"?: number,"classification"?: string | null,"code"?: string,"created_at"?: string,"date_of_birth"?: string | null,"default_vehicle_id"?: string | null,"deleted_at"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emirates_id"?: string | null,"emirates_id_expires"?: string | null,"employee_type"?: string | null,"float_balance"?: number,"full_name"?: string,"full_name_ar"?: string | null,"id"?: string,"insurance_expires"?: string | null,"insurance_type"?: string | null,"join_date"?: string | null,"language"?: string,"licence_classes"?: string | null,"licence_no"?: string | null,"nationality"?: string | null,"overtime_rate"?: number,"passport_expires"?: string | null,"passport_number"?: string | null,"per_diem"?: number,"per_km_rate"?: number,"per_trip_rate"?: number,"phone"?: string,"photo_url"?: string | null,"position"?: string | null,"profile_id"?: string | null,"sponsor_entity"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"tenant_id"?: string,"updated_at"?: string,"visa_designation"?: string | null,"visa_expires"?: string | null,"visa_number"?: string | null,"visa_status"?: string | null,"void_reason"?: string | null,"work_permit_status"?: string | null
                   }
                   Relationships: [
                     {
@@ -524,13 +524,13 @@ isOneToOne: false
                   ]
                 },"fuel_logs": {
                   Row: {
-                    "amount": number,"anomaly_note": string | null,"created_at": string,"deleted_at": string | null,"driver_id": string | null,"filled_at": string,"id": string,"is_anomaly": boolean,"km_since_last": number | null,"l_per_100km": number | null,"litres": number,"odometer": number | null,"receipt_path": string | null,"station": string | null,"tenant_id": string,"trip_id": string | null,"unit_price": number,"updated_at": string,"variance_pct": number | null,"vehicle_id": string,"void_reason": string | null
+                    "amount": number,"anomaly_note": string | null,"created_at": string,"deleted_at": string | null,"driver_id": string | null,"filled_at": string,"full_tank": boolean,"id": string,"is_anomaly": boolean,"km_since_last": number | null,"l_per_100km": number | null,"litres": number,"odometer": number | null,"receipt_path": string | null,"station": string | null,"tenant_id": string,"trip_id": string | null,"unit_price": number,"updated_at": string,"variance_pct": number | null,"vehicle_id": string,"void_reason": string | null
                   }
                   Insert: {
-                    "amount"?: number,"anomaly_note"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string | null,"filled_at"?: string,"id"?: string,"is_anomaly"?: boolean,"km_since_last"?: number | null,"l_per_100km"?: number | null,"litres": number,"odometer"?: number | null,"receipt_path"?: string | null,"station"?: string | null,"tenant_id": string,"trip_id"?: string | null,"unit_price"?: number,"updated_at"?: string,"variance_pct"?: number | null,"vehicle_id": string,"void_reason"?: string | null
+                    "amount"?: number,"anomaly_note"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string | null,"filled_at"?: string,"full_tank"?: boolean,"id"?: string,"is_anomaly"?: boolean,"km_since_last"?: number | null,"l_per_100km"?: number | null,"litres": number,"odometer"?: number | null,"receipt_path"?: string | null,"station"?: string | null,"tenant_id": string,"trip_id"?: string | null,"unit_price"?: number,"updated_at"?: string,"variance_pct"?: number | null,"vehicle_id": string,"void_reason"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"anomaly_note"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string | null,"filled_at"?: string,"id"?: string,"is_anomaly"?: boolean,"km_since_last"?: number | null,"l_per_100km"?: number | null,"litres"?: number,"odometer"?: number | null,"receipt_path"?: string | null,"station"?: string | null,"tenant_id"?: string,"trip_id"?: string | null,"unit_price"?: number,"updated_at"?: string,"variance_pct"?: number | null,"vehicle_id"?: string,"void_reason"?: string | null
+                    "amount"?: number,"anomaly_note"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string | null,"filled_at"?: string,"full_tank"?: boolean,"id"?: string,"is_anomaly"?: boolean,"km_since_last"?: number | null,"l_per_100km"?: number | null,"litres"?: number,"odometer"?: number | null,"receipt_path"?: string | null,"station"?: string | null,"tenant_id"?: string,"trip_id"?: string | null,"unit_price"?: number,"updated_at"?: string,"variance_pct"?: number | null,"vehicle_id"?: string,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -955,6 +955,49 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"profile_id": string,"read_at": string | null,"tenant_id": string,"title": string,"trip_id": string | null
+                  }
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"profile_id": string,"read_at"?: string | null,"tenant_id": string,"title": string,"trip_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"profile_id"?: string,"read_at"?: string | null,"tenant_id"?: string,"title"?: string,"trip_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_profile_fk"
+      columns: ["tenant_id","profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "notifications_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trip_margin"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "notifications_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"partner_transactions": {
                   Row: {
                     "amount": number,"created_at": string,"created_by": string | null,"deleted_at": string | null,"id": string,"is_reversal": boolean,"kind": Database["public"]['Enums']["partner_txn"],"note": string | null,"occurred_on": string,"partner_id": string,"period_id": string | null,"reverses_id": string | null,"tenant_id": string,"updated_at": string,"void_reason": string | null
@@ -1035,6 +1078,37 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"parts": {
+                  Row: {
+                    "category": string,"compatible_makes": string | null,"compatible_models": string | null,"created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"is_active": boolean,"last_used_on": string | null,"location": string | null,"name": string,"notes": string | null,"quantity": number,"reorder_level": number,"reorder_qty": number,"selling_price": number,"shelf": string | null,"sku": string,"supplier_contact": string | null,"supplier_sku": string | null,"tenant_id": string,"unit": string,"unit_cost": number,"updated_at": string,"vendor_id": string | null,"void_reason": string | null
+                  }
+                  Insert: {
+                    "category": string,"compatible_makes"?: string | null,"compatible_models"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"last_used_on"?: string | null,"location"?: string | null,"name": string,"notes"?: string | null,"quantity"?: number,"reorder_level"?: number,"reorder_qty"?: number,"selling_price"?: number,"shelf"?: string | null,"sku": string,"supplier_contact"?: string | null,"supplier_sku"?: string | null,"tenant_id": string,"unit"?: string,"unit_cost"?: number,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "category"?: string,"compatible_makes"?: string | null,"compatible_models"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"last_used_on"?: string | null,"location"?: string | null,"name"?: string,"notes"?: string | null,"quantity"?: number,"reorder_level"?: number,"reorder_qty"?: number,"selling_price"?: number,"shelf"?: string | null,"sku"?: string,"supplier_contact"?: string | null,"supplier_sku"?: string | null,"tenant_id"?: string,"unit"?: string,"unit_cost"?: number,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parts_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "parts_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "parts_vendor_fk"
+      columns: ["tenant_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"payments": {
                   Row: {
                     "amount": number,"created_at": string,"deleted_at": string | null,"id": string,"invoice_id": string,"method": string,"note": string | null,"received_on": string,"reference": string | null,"tenant_id": string,"updated_at": string,"void_reason": string | null
@@ -1072,6 +1146,211 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_advances": {
+                  Row: {
+                    "advance_no": string,"amount": number,"created_at": string,"deleted_at": string | null,"driver_id": string,"id": string,"notes": string | null,"reason": string | null,"remaining": number,"repayment_method": string,"requested_on": string,"status": string,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "advance_no": string,"amount"?: number,"created_at"?: string,"deleted_at"?: string | null,"driver_id": string,"id"?: string,"notes"?: string | null,"reason"?: string | null,"remaining"?: number,"repayment_method"?: string,"requested_on": string,"status"?: string,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "advance_no"?: string,"amount"?: number,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string,"id"?: string,"notes"?: string | null,"reason"?: string | null,"remaining"?: number,"repayment_method"?: string,"requested_on"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_advances_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "payroll_advances_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_advances_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timesheet_days": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"driver_id": string,"holiday_ot_hours": number,"hours": number,"id": string,"incentive": number,"kind": string,"offday_ot_hours": number,"ot_hours": number,"tenant_id": string,"updated_at": string,"void_reason": string | null,"worked_on": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"driver_id": string,"holiday_ot_hours"?: number,"hours"?: number,"id"?: string,"incentive"?: number,"kind": string,"offday_ot_hours"?: number,"ot_hours"?: number,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null,"worked_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string,"holiday_ot_hours"?: number,"hours"?: number,"id"?: string,"incentive"?: number,"kind"?: string,"offday_ot_hours"?: number,"ot_hours"?: number,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null,"worked_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheet_days_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: true
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "timesheet_days_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timesheet_offdays": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"driver_id": string,"id": string,"tenant_id": string,"updated_at": string,"void_reason": string | null,"weekday": number | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"driver_id": string,"id"?: string,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null,"weekday"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string,"id"?: string,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null,"weekday"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheet_offdays_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: true
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "timesheet_offdays_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timesheet_sheets": {
+                  Row: {
+                    "area": string | null,"created_at": string,"deleted_at": string | null,"driver_id": string,"id": string,"month": number,"project_id": string | null,"tenant_id": string,"updated_at": string,"vehicle_id": string | null,"void_reason": string | null,"year": number
+                  }
+                  Insert: {
+                    "area"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id": string,"id"?: string,"month": number,"project_id"?: string | null,"tenant_id": string,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null,"year": number
+                  }
+                  Update: {
+                    "area"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string,"id"?: string,"month"?: number,"project_id"?: string | null,"tenant_id"?: string,"updated_at"?: string,"vehicle_id"?: string | null,"void_reason"?: string | null,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheet_sheets_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "timesheet_sheets_project_fk"
+      columns: ["tenant_id","project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "timesheet_sheets_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheet_sheets_vehicle_fk"
+      columns: ["tenant_id","vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicles"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"payroll_bonuses": {
+                  Row: {
+                    "amount": number,"bonus_on": string,"bonus_type": string,"created_at": string,"deleted_at": string | null,"description": string | null,"driver_id": string,"id": string,"status": string,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "amount"?: number,"bonus_on": string,"bonus_type"?: string,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"driver_id": string,"id"?: string,"status"?: string,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"bonus_on"?: string,"bonus_type"?: string,"created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"driver_id"?: string,"id"?: string,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_bonuses_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "payroll_bonuses_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_bonuses_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_deductions": {
+                  Row: {
+                    "amount": number,"created_at": string,"deduction_type": string,"deleted_at": string | null,"description": string | null,"driver_id": string,"effective_from": string,"effective_to": string | null,"frequency": string,"id": string,"is_active": boolean,"is_percentage": boolean,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "amount"?: number,"created_at"?: string,"deduction_type"?: string,"deleted_at"?: string | null,"description"?: string | null,"driver_id": string,"effective_from": string,"effective_to"?: string | null,"frequency"?: string,"id"?: string,"is_active"?: boolean,"is_percentage"?: boolean,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"deduction_type"?: string,"deleted_at"?: string | null,"description"?: string | null,"driver_id"?: string,"effective_from"?: string,"effective_to"?: string | null,"frequency"?: string,"id"?: string,"is_active"?: boolean,"is_percentage"?: boolean,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_deductions_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "payroll_deductions_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_deductions_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payroll_runs": {
+                  Row: {
+                    "branch": string,"created_at": string,"deleted_at": string | null,"employees_count": number,"gross": number,"id": string,"month": number,"net": number,"notes": string | null,"status": string,"tenant_id": string,"updated_at": string,"void_reason": string | null,"year": number
+                  }
+                  Insert: {
+                    "branch"?: string,"created_at"?: string,"deleted_at"?: string | null,"employees_count"?: number,"gross"?: number,"id"?: string,"month": number,"net"?: number,"notes"?: string | null,"status"?: string,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null,"year": number
+                  }
+                  Update: {
+                    "branch"?: string,"created_at"?: string,"deleted_at"?: string | null,"employees_count"?: number,"gross"?: number,"id"?: string,"month"?: number,"net"?: number,"notes"?: string | null,"status"?: string,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_runs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payroll_runs_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenants"
@@ -1215,6 +1494,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"projects": {
+                  Row: {
+                    "billing_type": string | null,"code": string,"contract_value": number | null,"created_at": string,"customer_id": string | null,"deleted_at": string | null,"description": string | null,"ends_on": string | null,"id": string,"location": string | null,"name": string,"starts_on": string | null,"status": string,"supervisor": string | null,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "billing_type"?: string | null,"code": string,"contract_value"?: number | null,"created_at"?: string,"customer_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"location"?: string | null,"name": string,"starts_on"?: string | null,"status"?: string,"supervisor"?: string | null,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "billing_type"?: string | null,"code"?: string,"contract_value"?: number | null,"created_at"?: string,"customer_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"location"?: string | null,"name"?: string,"starts_on"?: string | null,"status"?: string,"supervisor"?: string | null,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "projects_customer_fk"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customer_pnl"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "projects_customer_fk"
+      columns: ["tenant_id","customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "projects_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"purchase_orders": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"expected_on": string | null,"id": string,"notes": string | null,"ordered_on": string,"po_no": string,"received_on": string | null,"status": Database["public"]['Enums']["po_status"],"subtotal": number,"tax_amount": number,"tenant_id": string,"total": number,"updated_at": string,"vehicle_id": string | null,"vendor_id": string,"void_reason": string | null
@@ -1272,13 +1588,13 @@ isOneToOne: false
                   ]
                 },"quotation_lines": {
                   Row: {
-                    "amount": number,"description": string,"id": string,"quantity": number,"quote_id": string,"sort_order": number,"tenant_id": string,"unit_price": number
+                    "amount": number,"description": string,"duration": string | null,"id": string,"quantity": number,"quote_id": string,"sort_order": number,"tenant_id": string,"unit_price": number
                   }
                   Insert: {
-                    "amount"?: number,"description": string,"id"?: string,"quantity"?: number,"quote_id": string,"sort_order"?: number,"tenant_id": string,"unit_price"?: number
+                    "amount"?: number,"description": string,"duration"?: string | null,"id"?: string,"quantity"?: number,"quote_id": string,"sort_order"?: number,"tenant_id": string,"unit_price"?: number
                   }
                   Update: {
-                    "amount"?: number,"description"?: string,"id"?: string,"quantity"?: number,"quote_id"?: string,"sort_order"?: number,"tenant_id"?: string,"unit_price"?: number
+                    "amount"?: number,"description"?: string,"duration"?: string | null,"id"?: string,"quantity"?: number,"quote_id"?: string,"sort_order"?: number,"tenant_id"?: string,"unit_price"?: number
                   }
                   Relationships: [
                     {
@@ -1309,13 +1625,13 @@ isOneToOne: false
                   ]
                 },"quotations": {
                   Row: {
-                    "cargo_type": string | null,"converted_trip_id": string | null,"created_at": string,"customer_id": string,"decided_on": string | null,"deleted_at": string | null,"destination": string | null,"id": string,"issued_on": string,"lost_reason": string | null,"notes": string | null,"origin": string | null,"quote_no": string,"status": Database["public"]['Enums']["quote_status"],"subtotal": number,"tax_amount": number,"tenant_id": string,"total": number,"updated_at": string,"valid_until": string,"void_reason": string | null
+                    "cargo_type": string | null,"converted_trip_id": string | null,"created_at": string,"customer_id": string,"decided_on": string | null,"deleted_at": string | null,"destination": string | null,"extra_terms": unknown,"from_email": string | null,"from_mob": string | null,"from_name": string | null,"from_tel": string | null,"id": string,"issued_on": string,"lost_reason": string | null,"notes": string | null,"origin": string | null,"quote_no": string,"show_dhafra": boolean,"show_mob_demob": boolean,"signatory": string | null,"site": string | null,"status": Database["public"]['Enums']["quote_status"],"subject": string | null,"subtotal": number,"tax_amount": number,"tenant_id": string,"terms": unknown,"to_attention": string | null,"to_company": string | null,"to_email": string | null,"to_tel": string | null,"total": number,"updated_at": string,"valid_until": string,"validity_note": string | null,"void_reason": string | null
                   }
                   Insert: {
-                    "cargo_type"?: string | null,"converted_trip_id"?: string | null,"created_at"?: string,"customer_id": string,"decided_on"?: string | null,"deleted_at"?: string | null,"destination"?: string | null,"id"?: string,"issued_on"?: string,"lost_reason"?: string | null,"notes"?: string | null,"origin"?: string | null,"quote_no": string,"status"?: Database["public"]['Enums']["quote_status"],"subtotal"?: number,"tax_amount"?: number,"tenant_id": string,"total"?: number,"updated_at"?: string,"valid_until"?: string,"void_reason"?: string | null
+                    "cargo_type"?: string | null,"converted_trip_id"?: string | null,"created_at"?: string,"customer_id": string,"decided_on"?: string | null,"deleted_at"?: string | null,"destination"?: string | null,"extra_terms"?: unknown,"from_email"?: string | null,"from_mob"?: string | null,"from_name"?: string | null,"from_tel"?: string | null,"id"?: string,"issued_on"?: string,"lost_reason"?: string | null,"notes"?: string | null,"origin"?: string | null,"quote_no": string,"show_dhafra"?: boolean,"show_mob_demob"?: boolean,"signatory"?: string | null,"site"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"subject"?: string | null,"subtotal"?: number,"tax_amount"?: number,"tenant_id": string,"terms"?: unknown,"to_attention"?: string | null,"to_company"?: string | null,"to_email"?: string | null,"to_tel"?: string | null,"total"?: number,"updated_at"?: string,"valid_until"?: string,"validity_note"?: string | null,"void_reason"?: string | null
                   }
                   Update: {
-                    "cargo_type"?: string | null,"converted_trip_id"?: string | null,"created_at"?: string,"customer_id"?: string,"decided_on"?: string | null,"deleted_at"?: string | null,"destination"?: string | null,"id"?: string,"issued_on"?: string,"lost_reason"?: string | null,"notes"?: string | null,"origin"?: string | null,"quote_no"?: string,"status"?: Database["public"]['Enums']["quote_status"],"subtotal"?: number,"tax_amount"?: number,"tenant_id"?: string,"total"?: number,"updated_at"?: string,"valid_until"?: string,"void_reason"?: string | null
+                    "cargo_type"?: string | null,"converted_trip_id"?: string | null,"created_at"?: string,"customer_id"?: string,"decided_on"?: string | null,"deleted_at"?: string | null,"destination"?: string | null,"extra_terms"?: unknown,"from_email"?: string | null,"from_mob"?: string | null,"from_name"?: string | null,"from_tel"?: string | null,"id"?: string,"issued_on"?: string,"lost_reason"?: string | null,"notes"?: string | null,"origin"?: string | null,"quote_no"?: string,"show_dhafra"?: boolean,"show_mob_demob"?: boolean,"signatory"?: string | null,"site"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"subject"?: string | null,"subtotal"?: number,"tax_amount"?: number,"tenant_id"?: string,"terms"?: unknown,"to_attention"?: string | null,"to_company"?: string | null,"to_email"?: string | null,"to_tel"?: string | null,"total"?: number,"updated_at"?: string,"valid_until"?: string,"validity_note"?: string | null,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -1406,15 +1722,71 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"service_schedules": {
+                },"salary_configs": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"every_km": number | null,"every_months": number | null,"id": string,"label": string,"last_done_km": number | null,"last_done_on": string | null,"tenant_id": string,"updated_at": string,"vehicle_id": string,"void_reason": string | null
+                    "base_salary": number,"created_at": string,"deleted_at": string | null,"driver_id": string,"effective_from": string,"holiday_multiplier": number,"hourly_rate": number,"id": string,"monthly_hours": number,"notes": string | null,"overtime_multiplier": number,"payment_mode": string,"standby_multiplier": number,"tenant_id": string,"updated_at": string,"void_reason": string | null
                   }
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"every_km"?: number | null,"every_months"?: number | null,"id"?: string,"label": string,"last_done_km"?: number | null,"last_done_on"?: string | null,"tenant_id": string,"updated_at"?: string,"vehicle_id": string,"void_reason"?: string | null
+                    "base_salary"?: number,"created_at"?: string,"deleted_at"?: string | null,"driver_id": string,"effective_from": string,"holiday_multiplier"?: number,"hourly_rate"?: number,"id"?: string,"monthly_hours"?: number,"notes"?: string | null,"overtime_multiplier"?: number,"payment_mode"?: string,"standby_multiplier"?: number,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"every_km"?: number | null,"every_months"?: number | null,"id"?: string,"label"?: string,"last_done_km"?: number | null,"last_done_on"?: string | null,"tenant_id"?: string,"updated_at"?: string,"vehicle_id"?: string,"void_reason"?: string | null
+                    "base_salary"?: number,"created_at"?: string,"deleted_at"?: string | null,"driver_id"?: string,"effective_from"?: string,"holiday_multiplier"?: number,"hourly_rate"?: number,"id"?: string,"monthly_hours"?: number,"notes"?: string | null,"overtime_multiplier"?: number,"payment_mode"?: string,"standby_multiplier"?: number,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salary_configs_driver_fk"
+      columns: ["tenant_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "salary_configs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salary_configs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_centers": {
+                  Row: {
+                    "address": string | null,"bay_count": number,"city": string | null,"contact_name": string | null,"created_at": string,"deleted_at": string | null,"email": string | null,"id": string,"is_active": boolean,"location": string | null,"name": string,"phone": string | null,"specialization": string,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "address"?: string | null,"bay_count"?: number,"city"?: string | null,"contact_name"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"is_active"?: boolean,"location"?: string | null,"name": string,"phone"?: string | null,"specialization"?: string,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"bay_count"?: number,"city"?: string | null,"contact_name"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"id"?: string,"is_active"?: boolean,"location"?: string | null,"name"?: string,"phone"?: string | null,"specialization"?: string,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_centers_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_centers_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_schedules": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"description": string | null,"every_days": number | null,"every_km": number | null,"every_months": number | null,"id": string,"is_active": boolean,"label": string,"last_done_km": number | null,"last_done_on": string | null,"next_due_km": number | null,"next_due_on": string | null,"recurrence_type": string,"recurrence_unit": string,"recurrence_value": number | null,"remind_days": number | null,"remind_km": number | null,"tenant_id": string,"updated_at": string,"vehicle_id": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"every_days"?: number | null,"every_km"?: number | null,"every_months"?: number | null,"id"?: string,"is_active"?: boolean,"label": string,"last_done_km"?: number | null,"last_done_on"?: string | null,"next_due_km"?: number | null,"next_due_on"?: string | null,"recurrence_type"?: string,"recurrence_unit"?: string,"recurrence_value"?: number | null,"remind_days"?: number | null,"remind_km"?: number | null,"tenant_id": string,"updated_at"?: string,"vehicle_id": string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"every_days"?: number | null,"every_km"?: number | null,"every_months"?: number | null,"id"?: string,"is_active"?: boolean,"label"?: string,"last_done_km"?: number | null,"last_done_on"?: string | null,"next_due_km"?: number | null,"next_due_on"?: string | null,"recurrence_type"?: string,"recurrence_unit"?: string,"recurrence_value"?: number | null,"remind_days"?: number | null,"remind_km"?: number | null,"tenant_id"?: string,"updated_at"?: string,"vehicle_id"?: string,"void_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -1645,6 +2017,92 @@ isOneToOne: false
       referencedColumns: ["tenant_id","id"]
     }
                   ]
+                },"trip_change_requests": {
+                  Row: {
+                    "base": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"proposed": NonNullable<Json>,"status": string,"submitted_by": string,"tenant_id": string,"trip_id": string
+                  }
+                  Insert: {
+                    "base"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"proposed": NonNullable<Json>,"status"?: string,"submitted_by": string,"tenant_id": string,"trip_id": string
+                  }
+                  Update: {
+                    "base"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"proposed"?: NonNullable<Json>,"status"?: string,"submitted_by"?: string,"tenant_id"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_change_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_change_requests_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_changes_submitter_fk"
+      columns: ["tenant_id","submitted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_changes_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trip_margin"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_changes_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"trip_commercials": {
+                  Row: {
+                    "agreed_rate": number,"card_rate": number | null,"carrier_cost": number,"detention_charge": number,"id": string,"other_charges": number,"rate_card_id": string | null,"subcontracted": boolean,"tenant_id": string,"trip_id": string
+                  }
+                  Insert: {
+                    "agreed_rate"?: number,"card_rate"?: number | null,"carrier_cost"?: number,"detention_charge"?: number,"id"?: string,"other_charges"?: number,"rate_card_id"?: string | null,"subcontracted"?: boolean,"tenant_id": string,"trip_id": string
+                  }
+                  Update: {
+                    "agreed_rate"?: number,"card_rate"?: number | null,"carrier_cost"?: number,"detention_charge"?: number,"id"?: string,"other_charges"?: number,"rate_card_id"?: string | null,"subcontracted"?: boolean,"tenant_id"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_commercials_rate_card_fk"
+      columns: ["tenant_id","rate_card_id"]
+isOneToOne: false
+      referencedRelation: "rate_cards"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_commercials_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_commercials_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_commercials_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: true
+      referencedRelation: "trip_margin"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_commercials_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: true
+      referencedRelation: "trips"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
                 },"trip_events": {
                   Row: {
                     "actor_id": string | null,"actor_name": string | null,"at": string,"created_at": string,"from_state": Database["public"]['Enums']["trip_state"] | null,"id": string,"lat": number | null,"lng": number | null,"note": string | null,"tenant_id": string,"to_state": Database["public"]['Enums']["trip_state"],"trip_id": string
@@ -1682,15 +2140,58 @@ isOneToOne: false
       referencedColumns: ["tenant_id","id"]
     }
                   ]
-                },"trips": {
+                },"trip_pins": {
                   Row: {
-                    "accepted_at": string | null,"agreed_rate": number,"assigned_at": string | null,"at_loading_at": string | null,"at_unloading_at": string | null,"card_rate": number | null,"cargo_type": string | null,"carrier_cost": number,"created_at": string,"created_by": string | null,"currency": string,"customer_id": string,"deleted_at": string | null,"delivered_at": string | null,"destination": string,"destination_site_id": string | null,"detention_charge": number,"detention_hours": number,"distance_km": number | null,"driver_id": string | null,"empty_km": number,"fx_rate": number,"id": string,"loaded_at": string | null,"notes": string | null,"odo_end": number | null,"odo_start": number | null,"origin": string,"origin_site_id": string | null,"other_charges": number,"packages": number | null,"planned_for": string | null,"pod_at": string | null,"pod_path": string | null,"rate_card_id": string | null,"seal_no": string | null,"state": Database["public"]['Enums']["trip_state"],"subcontracted": boolean,"tenant_id": string,"trailer_id": string | null,"trip_no": string,"updated_at": string,"vehicle_id": string | null,"verified_at": string | null,"void_reason": string | null,"waybill_path": string | null,"weight_tons": number | null
+                    "created_at": string,"id": string,"profile_id": string,"tenant_id": string,"trip_id": string
                   }
                   Insert: {
-                    "accepted_at"?: string | null,"agreed_rate"?: number,"assigned_at"?: string | null,"at_loading_at"?: string | null,"at_unloading_at"?: string | null,"card_rate"?: number | null,"cargo_type"?: string | null,"carrier_cost"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_id": string,"deleted_at"?: string | null,"delivered_at"?: string | null,"destination": string,"destination_site_id"?: string | null,"detention_charge"?: number,"detention_hours"?: number,"distance_km"?: number | null,"driver_id"?: string | null,"empty_km"?: number,"fx_rate"?: number,"id"?: string,"loaded_at"?: string | null,"notes"?: string | null,"odo_end"?: number | null,"odo_start"?: number | null,"origin": string,"origin_site_id"?: string | null,"other_charges"?: number,"packages"?: number | null,"planned_for"?: string | null,"pod_at"?: string | null,"pod_path"?: string | null,"rate_card_id"?: string | null,"seal_no"?: string | null,"state"?: Database["public"]['Enums']["trip_state"],"subcontracted"?: boolean,"tenant_id": string,"trailer_id"?: string | null,"trip_no": string,"updated_at"?: string,"vehicle_id"?: string | null,"verified_at"?: string | null,"void_reason"?: string | null,"waybill_path"?: string | null,"weight_tons"?: number | null
+                    "created_at"?: string,"id"?: string,"profile_id": string,"tenant_id": string,"trip_id": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"agreed_rate"?: number,"assigned_at"?: string | null,"at_loading_at"?: string | null,"at_unloading_at"?: string | null,"card_rate"?: number | null,"cargo_type"?: string | null,"carrier_cost"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_id"?: string,"deleted_at"?: string | null,"delivered_at"?: string | null,"destination"?: string,"destination_site_id"?: string | null,"detention_charge"?: number,"detention_hours"?: number,"distance_km"?: number | null,"driver_id"?: string | null,"empty_km"?: number,"fx_rate"?: number,"id"?: string,"loaded_at"?: string | null,"notes"?: string | null,"odo_end"?: number | null,"odo_start"?: number | null,"origin"?: string,"origin_site_id"?: string | null,"other_charges"?: number,"packages"?: number | null,"planned_for"?: string | null,"pod_at"?: string | null,"pod_path"?: string | null,"rate_card_id"?: string | null,"seal_no"?: string | null,"state"?: Database["public"]['Enums']["trip_state"],"subcontracted"?: boolean,"tenant_id"?: string,"trailer_id"?: string | null,"trip_no"?: string,"updated_at"?: string,"vehicle_id"?: string | null,"verified_at"?: string | null,"void_reason"?: string | null,"waybill_path"?: string | null,"weight_tons"?: number | null
+                    "created_at"?: string,"id"?: string,"profile_id"?: string,"tenant_id"?: string,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_pins_profile_fk"
+      columns: ["tenant_id","profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_pins_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_pins_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trip_pins_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trip_margin"
+      referencedColumns: ["tenant_id","id"]
+    },{
+      foreignKeyName: "trip_pins_trip_fk"
+      columns: ["tenant_id","trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"trips": {
+                  Row: {
+                    "accepted_at": string | null,"assigned_at": string | null,"at_loading_at": string | null,"at_unloading_at": string | null,"awaiting_approval": boolean,"cargo_type": string | null,"created_at": string,"created_by": string | null,"currency": string,"customer_id": string,"deleted_at": string | null,"delivered_at": string | null,"destination": string,"destination_site_id": string | null,"detention_hours": number,"distance_km": number | null,"driver_id": string | null,"empty_km": number,"fx_rate": number,"id": string,"loaded_at": string | null,"notes": string | null,"odo_end": number | null,"odo_start": number | null,"origin": string,"origin_site_id": string | null,"packages": number | null,"planned_for": string | null,"pod_at": string | null,"pod_path": string | null,"seal_no": string | null,"state": Database["public"]['Enums']["trip_state"],"tenant_id": string,"trailer_id": string | null,"trip_no": string,"updated_at": string,"vehicle_id": string | null,"verified_at": string | null,"void_reason": string | null,"waybill_path": string | null,"weight_tons": number | null
+                  }
+                  Insert: {
+                    "accepted_at"?: string | null,"assigned_at"?: string | null,"at_loading_at"?: string | null,"at_unloading_at"?: string | null,"awaiting_approval"?: boolean,"cargo_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_id": string,"deleted_at"?: string | null,"delivered_at"?: string | null,"destination": string,"destination_site_id"?: string | null,"detention_hours"?: number,"distance_km"?: number | null,"driver_id"?: string | null,"empty_km"?: number,"fx_rate"?: number,"id"?: string,"loaded_at"?: string | null,"notes"?: string | null,"odo_end"?: number | null,"odo_start"?: number | null,"origin": string,"origin_site_id"?: string | null,"packages"?: number | null,"planned_for"?: string | null,"pod_at"?: string | null,"pod_path"?: string | null,"seal_no"?: string | null,"state"?: Database["public"]['Enums']["trip_state"],"tenant_id": string,"trailer_id"?: string | null,"trip_no": string,"updated_at"?: string,"vehicle_id"?: string | null,"verified_at"?: string | null,"void_reason"?: string | null,"waybill_path"?: string | null,"weight_tons"?: number | null
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"assigned_at"?: string | null,"at_loading_at"?: string | null,"at_unloading_at"?: string | null,"awaiting_approval"?: boolean,"cargo_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_id"?: string,"deleted_at"?: string | null,"delivered_at"?: string | null,"destination"?: string,"destination_site_id"?: string | null,"detention_hours"?: number,"distance_km"?: number | null,"driver_id"?: string | null,"empty_km"?: number,"fx_rate"?: number,"id"?: string,"loaded_at"?: string | null,"notes"?: string | null,"odo_end"?: number | null,"odo_start"?: number | null,"origin"?: string,"origin_site_id"?: string | null,"packages"?: number | null,"planned_for"?: string | null,"pod_at"?: string | null,"pod_path"?: string | null,"seal_no"?: string | null,"state"?: Database["public"]['Enums']["trip_state"],"tenant_id"?: string,"trailer_id"?: string | null,"trip_no"?: string,"updated_at"?: string,"vehicle_id"?: string | null,"verified_at"?: string | null,"void_reason"?: string | null,"waybill_path"?: string | null,"weight_tons"?: number | null
                   }
                   Relationships: [
                     {
@@ -1722,12 +2223,6 @@ isOneToOne: false
       columns: ["tenant_id","origin_site_id"]
 isOneToOne: false
       referencedRelation: "customer_sites"
-      referencedColumns: ["tenant_id","id"]
-    },{
-      foreignKeyName: "trips_rate_card_fk"
-      columns: ["tenant_id","rate_card_id"]
-isOneToOne: false
-      referencedRelation: "rate_cards"
       referencedColumns: ["tenant_id","id"]
     },{
       foreignKeyName: "trips_tenant_id_fkey"
@@ -1848,6 +2343,31 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "vendors_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workforce_lists": {
+                  Row: {
+                    "column_label": string | null,"created_at": string,"deleted_at": string | null,"id": string,"in_compliance": boolean,"is_active": boolean,"is_system": boolean,"kind": string,"name": string,"sort_order": number,"tenant_id": string,"updated_at": string,"void_reason": string | null
+                  }
+                  Insert: {
+                    "column_label"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"in_compliance"?: boolean,"is_active"?: boolean,"is_system"?: boolean,"kind": string,"name": string,"sort_order"?: number,"tenant_id": string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Update: {
+                    "column_label"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"in_compliance"?: boolean,"is_active"?: boolean,"is_system"?: boolean,"kind"?: string,"name"?: string,"sort_order"?: number,"tenant_id"?: string,"updated_at"?: string,"void_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workforce_lists_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "platform_tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workforce_lists_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenants"
@@ -2066,7 +2586,7 @@ isOneToOne: false
                   ]
                 },"trip_margin": {
                   Row: {
-                    "actual_km": number | null,"agreed_rate": number | null,"card_rate": number | null,"carrier_cost": number | null,"customer_id": string | null,"customer_name": string | null,"destination": string | null,"detention_charge": number | null,"detention_hours": number | null,"distance_km": number | null,"driver_cost": number | null,"driver_id": string | null,"driver_name": string | null,"expenses": number | null,"fixed_cost": number | null,"fuel_cost": number | null,"id": string | null,"margin": number | null,"origin": string | null,"other_charges": number | null,"planned_for": string | null,"revenue": number | null,"state": Database["public"]['Enums']["trip_state"] | null,"tenant_id": string | null,"trip_no": string | null,"under_rate": boolean | null,"vehicle_code": string | null,"vehicle_id": string | null,"vehicle_plate": string | null
+                    "actual_km": number | null,"agreed_rate": number | null,"awaiting_approval": boolean | null,"card_rate": number | null,"carrier_cost": number | null,"customer_id": string | null,"customer_name": string | null,"destination": string | null,"detention_charge": number | null,"detention_hours": number | null,"distance_km": number | null,"driver_cost": number | null,"driver_id": string | null,"driver_name": string | null,"expenses": number | null,"fixed_cost": number | null,"fuel_cost": number | null,"id": string | null,"margin": number | null,"origin": string | null,"other_charges": number | null,"planned_for": string | null,"revenue": number | null,"state": Database["public"]['Enums']["trip_state"] | null,"tenant_id": string | null,"trip_no": string | null,"under_rate": boolean | null,"vehicle_code": string | null,"vehicle_id": string | null,"vehicle_plate": string | null
                   }
                   Relationships: [
                     {
@@ -2239,13 +2759,11 @@ isOneToOne: false
 "advance_trip":
 { Args: { "p_lat"?: number,"p_lng"?: number,"p_note"?: string,"p_to": Database["public"]['Enums']["trip_state"],"p_trip_id": string }; Returns: {
               "accepted_at": string | null,
-"agreed_rate": number,
 "assigned_at": string | null,
 "at_loading_at": string | null,
 "at_unloading_at": string | null,
-"card_rate": number | null,
+"awaiting_approval": boolean,
 "cargo_type": string | null,
-"carrier_cost": number,
 "created_at": string,
 "created_by": string | null,
 "currency": string,
@@ -2254,7 +2772,6 @@ isOneToOne: false
 "delivered_at": string | null,
 "destination": string,
 "destination_site_id": string | null,
-"detention_charge": number,
 "detention_hours": number,
 "distance_km": number | null,
 "driver_id": string | null,
@@ -2267,15 +2784,12 @@ isOneToOne: false
 "odo_start": number | null,
 "origin": string,
 "origin_site_id": string | null,
-"other_charges": number,
 "packages": number | null,
 "planned_for": string | null,
 "pod_at": string | null,
 "pod_path": string | null,
-"rate_card_id": string | null,
 "seal_no": string | null,
 "state": Database["public"]['Enums']["trip_state"],
-"subcontracted": boolean,
 "tenant_id": string,
 "trailer_id": string | null,
 "trip_no": string,
@@ -2294,6 +2808,12 @@ isOneToOne: false
       } },
 "already_posted":
 { Args: { "p_col": string,"p_id": string }; Returns: boolean
+                           },
+"apply_detention_charge":
+{ Args: { "p_charge": number,"p_trip": string }; Returns: undefined
+                           },
+"approve_driver_trip":
+{ Args: { "p_rate": number,"p_trip": string }; Returns: undefined
                            },
 "approve_period":
 { Args: { "p_approve": boolean,"p_comment"?: string,"p_period": string }; Returns: {
@@ -2352,6 +2872,9 @@ isOneToOne: false
 "dashboard_summary":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"decide_trip_change":
+{ Args: { "p_approve": boolean,"p_id": string }; Returns: string
+                           },
 "document_state":
 { Args: { "p_expires": string }; Returns: Database["public"]['Enums']["doc_status"]
                            },
@@ -2370,11 +2893,17 @@ isOneToOne: false
 "log_platform_access":
 { Args: { "p_actor": string,"p_actor_name": string,"p_tenant": string,"p_what": string }; Returns: undefined
                            },
+"mark_trips_invoiced":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
 "next_journal_no":
 { Args: { "p_tenant": string }; Returns: string
                            },
 "next_trip_no":
 { Args: { "p_tenant": string }; Returns: string
+                           },
+"pending_trip_changes":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
                            },
 "post_entry":
 { Args: { "p_bill"?: string,"p_date": string,"p_expense"?: string,"p_fuel"?: string,"p_invoice"?: string,"p_lines": Json,"p_memo": string,"p_payment"?: string,"p_post"?: boolean,"p_ref"?: string,"p_source": Database["public"]['Enums']["journal_source"],"p_tenant": string,"p_trip"?: string }; Returns: string
@@ -2390,10 +2919,16 @@ isOneToOne: false
 "reverse_entry":
 { Args: { "p_entry": string,"p_reason": string }; Returns: string
                            },
+"save_trip_commercials":
+{ Args: { "p_money": Json,"p_release"?: boolean,"p_trip": string }; Returns: undefined
+                           },
 "seed_chart_of_accounts":
 { Args: { "p_tenant": string }; Returns: undefined
                            },
 "seed_expense_categories":
+{ Args: { "p_tenant": string }; Returns: undefined
+                           },
+"seed_workforce_lists":
 { Args: { "p_tenant": string }; Returns: undefined
                            },
 "set_tenant_status":
@@ -2423,10 +2958,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"submit_trip_change":
+{ Args: { "p_proposed": Json,"p_trip": string }; Returns: undefined
+                           },
 "trial_balance":
 { Args: { "p_as_of"?: string }; Returns: {
               "balance": number,"code": string,"credit": number,"debit": number,"name": string,"side": Database["public"]['Enums']["normal_side"],"type": Database["public"]['Enums']["account_type"]
             }[]
+                           },
+"trip_next_state":
+{ Args: { "p_from": Database["public"]['Enums']["trip_state"] }; Returns: Database["public"]['Enums']["trip_state"]
                            },
 "vat_return":
 { Args: { "p_from": string,"p_to": string }; Returns: {
@@ -2438,7 +2979,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_type": "asset"|"liability"|"equity"|"income"|"expense","attachment_kind": "pod"|"photo"|"document"|"weighbridge"|"other","bill_status": "draft"|"pending"|"approved"|"rejected","dispute_status": "open"|"answered"|"resolved"|"withdrawn","doc_owner": "driver"|"vehicle"|"tenant"|"customer"|"vendor","doc_status": "valid"|"expiring"|"expired"|"missing","driver_status": "active"|"on_leave"|"abroad"|"suspended"|"exited","expense_status": "draft"|"submitted"|"approved"|"rejected","fine_status": "open"|"assigned"|"disputed"|"paid"|"waived","float_kind": "advance"|"expense"|"return"|"adjustment"|"deduction","fuel_type": "diesel"|"petrol"|"electric"|"hybrid"|"cng"|"lpg","invoice_status": "draft"|"sent"|"part_paid"|"paid"|"overdue"|"void","journal_source": "manual"|"invoice"|"credit_note"|"supplier_bill"|"payment_received"|"payment_made"|"payroll"|"fuel"|"expense"|"depreciation"|"opening_balance"|"adjustment"|"partner","journal_status": "draft"|"posted"|"void","maint_kind": "service"|"repair"|"inspection"|"tyres"|"breakdown"|"accident","maint_status": "planned"|"in_progress"|"completed"|"cancelled","normal_side": "debit"|"credit","ownership_kind": "owned"|"leased"|"financed","partner_txn": "capital_in"|"capital_out"|"drawing"|"profit_share"|"adjustment","pay_method": "cash_float"|"company_card"|"bank"|"credit"|"owner_paid","pay_status": "unpaid"|"partial"|"paid","period_status": "open"|"pending_approval"|"closed","po_status": "inquiry"|"submitted"|"approved"|"rejected"|"ordered"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"rejected"|"expired"|"revised","rate_basis": "per_trip"|"per_tonne"|"per_km"|"daily","tenant_plan": "trial"|"starter"|"growth"|"fleet"|"enterprise","tenant_status": "active"|"suspended"|"cancelled","trip_state": "created"|"assigned"|"accepted"|"at_loading"|"loaded"|"in_transit"|"at_unloading"|"delivered"|"pod_uploaded"|"verified"|"invoiced"|"paid"|"cancelled","user_role": "owner"|"partner"|"operations"|"accountant"|"mechanic"|"driver","vehicle_kind": "truck"|"trailer"|"pickup"|"van"|"equipment","vehicle_status": "available"|"on_trip"|"workshop"|"idle"|"out_of_service"|"sold"|"breakdown"|"document_expiry"|"returned"|"inactive"
+            "account_type": "asset"|"liability"|"equity"|"income"|"expense","attachment_kind": "pod"|"photo"|"document"|"weighbridge"|"other","bill_status": "draft"|"pending"|"approved"|"rejected","dispute_status": "open"|"answered"|"resolved"|"withdrawn","doc_owner": "driver"|"vehicle"|"tenant"|"customer"|"vendor","doc_status": "valid"|"expiring"|"expired"|"missing","driver_status": "active"|"inactive"|"on_leave"|"terminated","expense_status": "draft"|"submitted"|"approved"|"rejected","fine_status": "open"|"assigned"|"disputed"|"paid"|"waived","float_kind": "advance"|"expense"|"return"|"adjustment"|"deduction","fuel_type": "diesel"|"petrol"|"electric"|"hybrid"|"cng"|"lpg","invoice_status": "draft"|"sent"|"part_paid"|"paid"|"overdue"|"void","journal_source": "manual"|"invoice"|"credit_note"|"supplier_bill"|"payment_received"|"payment_made"|"payroll"|"fuel"|"expense"|"depreciation"|"opening_balance"|"adjustment"|"partner","journal_status": "draft"|"posted"|"void","maint_kind": "service"|"repair"|"inspection"|"tyres"|"breakdown"|"accident","maint_status": "planned"|"in_progress"|"completed"|"cancelled","normal_side": "debit"|"credit","ownership_kind": "owned"|"leased"|"financed","partner_txn": "capital_in"|"capital_out"|"drawing"|"profit_share"|"adjustment","pay_method": "cash_float"|"company_card"|"bank"|"credit"|"owner_paid","pay_status": "unpaid"|"partial"|"paid","period_status": "open"|"pending_approval"|"closed","po_status": "inquiry"|"submitted"|"approved"|"rejected"|"ordered"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"approved"|"accepted"|"rejected"|"expired"|"revised","rate_basis": "per_trip"|"per_tonne"|"per_km"|"daily","tenant_plan": "trial"|"starter"|"growth"|"fleet"|"enterprise","tenant_status": "active"|"suspended"|"cancelled","trip_state": "created"|"assigned"|"accepted"|"at_loading"|"loaded"|"in_transit"|"at_unloading"|"delivered"|"pod_uploaded"|"verified"|"invoiced"|"paid"|"cancelled","user_role": "owner"|"partner"|"operations"|"accountant"|"mechanic"|"driver","vehicle_kind": "truck"|"trailer"|"pickup"|"van"|"equipment","vehicle_status": "available"|"on_trip"|"workshop"|"idle"|"out_of_service"|"sold"|"breakdown"|"document_expiry"|"returned"|"inactive"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2558,7 +3099,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_type": ["asset", "liability", "equity", "income", "expense"],"attachment_kind": ["pod", "photo", "document", "weighbridge", "other"],"bill_status": ["draft", "pending", "approved", "rejected"],"dispute_status": ["open", "answered", "resolved", "withdrawn"],"doc_owner": ["driver", "vehicle", "tenant", "customer", "vendor"],"doc_status": ["valid", "expiring", "expired", "missing"],"driver_status": ["active", "on_leave", "abroad", "suspended", "exited"],"expense_status": ["draft", "submitted", "approved", "rejected"],"fine_status": ["open", "assigned", "disputed", "paid", "waived"],"float_kind": ["advance", "expense", "return", "adjustment", "deduction"],"fuel_type": ["diesel", "petrol", "electric", "hybrid", "cng", "lpg"],"invoice_status": ["draft", "sent", "part_paid", "paid", "overdue", "void"],"journal_source": ["manual", "invoice", "credit_note", "supplier_bill", "payment_received", "payment_made", "payroll", "fuel", "expense", "depreciation", "opening_balance", "adjustment", "partner"],"journal_status": ["draft", "posted", "void"],"maint_kind": ["service", "repair", "inspection", "tyres", "breakdown", "accident"],"maint_status": ["planned", "in_progress", "completed", "cancelled"],"normal_side": ["debit", "credit"],"ownership_kind": ["owned", "leased", "financed"],"partner_txn": ["capital_in", "capital_out", "drawing", "profit_share", "adjustment"],"pay_method": ["cash_float", "company_card", "bank", "credit", "owner_paid"],"pay_status": ["unpaid", "partial", "paid"],"period_status": ["open", "pending_approval", "closed"],"po_status": ["inquiry", "submitted", "approved", "rejected", "ordered", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "rejected", "expired", "revised"],"rate_basis": ["per_trip", "per_tonne", "per_km", "daily"],"tenant_plan": ["trial", "starter", "growth", "fleet", "enterprise"],"tenant_status": ["active", "suspended", "cancelled"],"trip_state": ["created", "assigned", "accepted", "at_loading", "loaded", "in_transit", "at_unloading", "delivered", "pod_uploaded", "verified", "invoiced", "paid", "cancelled"],"user_role": ["owner", "partner", "operations", "accountant", "mechanic", "driver"],"vehicle_kind": ["truck", "trailer", "pickup", "van", "equipment"],"vehicle_status": ["available", "on_trip", "workshop", "idle", "out_of_service", "sold", "breakdown", "document_expiry", "returned", "inactive"]
+            "account_type": ["asset", "liability", "equity", "income", "expense"],"attachment_kind": ["pod", "photo", "document", "weighbridge", "other"],"bill_status": ["draft", "pending", "approved", "rejected"],"dispute_status": ["open", "answered", "resolved", "withdrawn"],"doc_owner": ["driver", "vehicle", "tenant", "customer", "vendor"],"doc_status": ["valid", "expiring", "expired", "missing"],"driver_status": ["active", "inactive", "on_leave", "terminated"],"expense_status": ["draft", "submitted", "approved", "rejected"],"fine_status": ["open", "assigned", "disputed", "paid", "waived"],"float_kind": ["advance", "expense", "return", "adjustment", "deduction"],"fuel_type": ["diesel", "petrol", "electric", "hybrid", "cng", "lpg"],"invoice_status": ["draft", "sent", "part_paid", "paid", "overdue", "void"],"journal_source": ["manual", "invoice", "credit_note", "supplier_bill", "payment_received", "payment_made", "payroll", "fuel", "expense", "depreciation", "opening_balance", "adjustment", "partner"],"journal_status": ["draft", "posted", "void"],"maint_kind": ["service", "repair", "inspection", "tyres", "breakdown", "accident"],"maint_status": ["planned", "in_progress", "completed", "cancelled"],"normal_side": ["debit", "credit"],"ownership_kind": ["owned", "leased", "financed"],"partner_txn": ["capital_in", "capital_out", "drawing", "profit_share", "adjustment"],"pay_method": ["cash_float", "company_card", "bank", "credit", "owner_paid"],"pay_status": ["unpaid", "partial", "paid"],"period_status": ["open", "pending_approval", "closed"],"po_status": ["inquiry", "submitted", "approved", "rejected", "ordered", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "approved", "accepted", "rejected", "expired", "revised"],"rate_basis": ["per_trip", "per_tonne", "per_km", "daily"],"tenant_plan": ["trial", "starter", "growth", "fleet", "enterprise"],"tenant_status": ["active", "suspended", "cancelled"],"trip_state": ["created", "assigned", "accepted", "at_loading", "loaded", "in_transit", "at_unloading", "delivered", "pod_uploaded", "verified", "invoiced", "paid", "cancelled"],"user_role": ["owner", "partner", "operations", "accountant", "mechanic", "driver"],"vehicle_kind": ["truck", "trailer", "pickup", "van", "equipment"],"vehicle_status": ["available", "on_trip", "workshop", "idle", "out_of_service", "sold", "breakdown", "document_expiry", "returned", "inactive"]
           }
         }
 } as const

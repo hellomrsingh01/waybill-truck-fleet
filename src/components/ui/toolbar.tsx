@@ -37,7 +37,7 @@ export function FilterChips({
             key={o.key}
             onClick={() => go(o.key)}
             className={cn(
-              "relative rounded-md px-2.5 py-1.5 text-[0.8rem] font-medium transition-colors",
+              "relative cursor-pointer rounded-md px-2.5 py-1.5 text-[0.8rem] font-medium transition-colors",
               on ? "text-white" : "text-[var(--text-soft)] hover:text-[var(--text)]",
             )}
           >
@@ -63,17 +63,23 @@ export function FilterChips({
   );
 }
 
-export function SearchBox({ placeholder = "Search…" }: { placeholder?: string }) {
+export function SearchBox({
+  placeholder = "Search…",
+  param = "q",
+}: {
+  placeholder?: string;
+  param?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [value, setValue] = React.useState(params.get("q") ?? "");
+  const [value, setValue] = React.useState(params.get(param) ?? "");
 
   React.useEffect(() => {
     const t = setTimeout(() => {
       const next = new URLSearchParams(params.toString());
-      if (value) next.set("q", value);
-      else next.delete("q");
+      if (value) next.set(param, value);
+      else next.delete(param);
       const qs = next.toString();
       if (qs !== params.toString()) router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
     }, 300);
@@ -85,7 +91,7 @@ export function SearchBox({ placeholder = "Search…" }: { placeholder?: string 
     <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
       <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-faint)]" />
       <input
-        id="toolbar-search"
+        id={`toolbar-search-${param}`}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
@@ -95,7 +101,7 @@ export function SearchBox({ placeholder = "Search…" }: { placeholder?: string 
         <button
           onClick={() => setValue("")}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-[var(--text-faint)] hover:text-[var(--text)]"
+          className="absolute right-2 top-1/2 grid size-5 -translate-y-1/2 cursor-pointer place-items-center rounded text-[var(--text-faint)] hover:text-[var(--text)]"
         >
           <X className="size-3.5" />
         </button>
@@ -132,7 +138,7 @@ export function ExportButton({
     <button
       onClick={run}
       disabled={!rows.length}
-      className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-[var(--surface)] px-3 text-[0.85rem] font-medium transition-colors hover:bg-[var(--surface-sunk)] disabled:opacity-50"
+      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-[var(--surface)] px-3 text-[0.85rem] font-medium transition-colors hover:bg-[var(--surface-sunk)] disabled:cursor-default disabled:opacity-50"
     >
       <Download className="size-3.5" />
       Export
@@ -173,7 +179,7 @@ export function SelectFilter({
         aria-label={allLabel}
         style={{ width }}
         className={cn(
-          "h-9 appearance-none rounded-md border bg-[var(--surface)] pl-3 pr-8 text-[0.85rem]",
+          "h-9 cursor-pointer appearance-none rounded-md border bg-[var(--surface)] pl-3 pr-8 text-[0.85rem]",
           "font-medium outline-none transition-colors focus:border-brand-400",
           value ? "border-brand-400 text-brand-700 dark:text-brand-300" : "text-[var(--text-soft)]",
         )}

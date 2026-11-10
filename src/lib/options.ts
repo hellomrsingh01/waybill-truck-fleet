@@ -50,12 +50,93 @@ export const OWNERSHIP: Option[] = [
   { value: "financed", label: "Financed" },
 ];
 
+export const VISA_STATUS: Option[] = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+  { value: "Expired", label: "Expired" },
+  { value: "Cancelled", label: "Cancelled" },
+];
+
 export const DRIVER_STATUS: Option[] = [
   { value: "active", label: "Active" },
-  { value: "on_leave", label: "On leave" },
-  { value: "abroad", label: "Abroad" },
-  { value: "suspended", label: "Suspended" },
-  { value: "exited", label: "Exited" },
+  { value: "inactive", label: "Inactive" },
+  { value: "on_leave", label: "On Leave" },
+  { value: "terminated", label: "Terminated" },
+];
+
+export const MONTHS: Option[] = [
+  { value: "1", label: "January" },
+  { value: "2", label: "February" },
+  { value: "3", label: "March" },
+  { value: "4", label: "April" },
+  { value: "5", label: "May" },
+  { value: "6", label: "June" },
+  { value: "7", label: "July" },
+  { value: "8", label: "August" },
+  { value: "9", label: "September" },
+  { value: "10", label: "October" },
+  { value: "11", label: "November" },
+  { value: "12", label: "December" },
+];
+
+export const PAYROLL_BRANCHES: Option[] = [
+  { value: "All Branches", label: "All Branches" },
+  { value: "Main branch", label: "Main branch" },
+  { value: "Camel race", label: "Camel race" },
+];
+
+export const DEDUCTION_TYPES: Option[] = [
+  "Housing",
+  "Transport",
+  "Food Allowance",
+  "Insurance",
+  "Fine",
+  "Loan Repayment",
+  "Damage",
+  "Absence Deduction",
+  "Late Deduction",
+  "Other",
+].map((label) => ({ value: label, label }));
+
+export const BONUS_TYPES: Option[] = [
+  "Performance",
+  "Annual Bonus",
+  "Holiday Bonus",
+  "Project Completion",
+  "Overtime Bonus",
+  "Other",
+].map((label) => ({ value: label, label }));
+
+export const PROJECT_STATUS: Option[] = [
+  { value: "planning", label: "Planning" },
+  { value: "active", label: "Active" },
+  { value: "on_hold", label: "On Hold" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+export const PROJECT_BILLING: Option[] = [
+  "Fixed Price",
+  "Time and Material",
+  "Daily",
+  "Monthly",
+  "Hourly",
+].map((label) => ({ value: label, label }));
+
+export const REPAYMENT_METHODS: Option[] = [
+  { value: "Full Salary Deduction", label: "Full Salary Deduction" },
+  { value: "Monthly Installments", label: "Monthly Installments" },
+];
+
+export const DEDUCTION_FREQUENCIES: Option[] = [
+  { value: "One Time", label: "One Time" },
+  { value: "Monthly", label: "Monthly" },
+];
+
+export const PAYMENT_MODES: Option[] = [
+  { value: "WPS", label: "WPS" },
+  { value: "Cash", label: "Cash" },
+  { value: "Bank transfer", label: "Bank transfer" },
 ];
 
 export const LANGUAGES: Option[] = [
@@ -90,6 +171,59 @@ export const MAINT_KINDS: Option[] = [
   { value: "tyres", label: "Tyres" },
   { value: "breakdown", label: "Breakdown" },
   { value: "accident", label: "Accident" },
+];
+
+export const SERVICE_SPECIALIZATIONS: Option[] = [
+  { value: "general", label: "General" },
+  { value: "heavy_equipment", label: "Heavy equipment" },
+  { value: "trucks", label: "Trucks" },
+];
+
+export const SERVICE_TYPES: Option[] = [
+  { value: "Oil change", label: "Oil change" },
+  { value: "General service", label: "General service" },
+  { value: "Major service", label: "Major service" },
+  { value: "Tyres", label: "Tyres" },
+  { value: "Brakes", label: "Brakes" },
+  { value: "Inspection", label: "Inspection" },
+];
+
+export const RECURRENCE_TYPES: Option[] = [
+  { value: "distance", label: "Distance" },
+  { value: "time", label: "Time" },
+];
+
+export const RECURRENCE_UNITS: Option[] = [
+  { value: "km", label: "Kilometres" },
+  { value: "miles", label: "Miles" },
+];
+
+export const PART_CATEGORIES: Option[] = [
+  { value: "engine", label: "Engine" },
+  { value: "transmission", label: "Transmission" },
+  { value: "brake", label: "Brake" },
+  { value: "electrical", label: "Electrical" },
+  { value: "hydraulic", label: "Hydraulic" },
+  { value: "tire", label: "Tire" },
+  { value: "filter", label: "Filter" },
+  { value: "body", label: "Body" },
+  { value: "suspension", label: "Suspension" },
+  { value: "other", label: "Other" },
+];
+
+export const PART_UNITS: Option[] = [
+  { value: "piece", label: "Piece" },
+  { value: "liter", label: "Liter" },
+  { value: "kg", label: "Kg" },
+  { value: "set", label: "Set" },
+  { value: "meter", label: "Meter" },
+  { value: "pair", label: "Pair" },
+];
+
+export const PART_STATUSES: Option[] = [
+  { value: "in", label: "In stock" },
+  { value: "below", label: "Below min" },
+  { value: "out", label: "Out of stock" },
 ];
 
 export const MAINT_STATUS: Option[] = [
@@ -216,6 +350,7 @@ export const PO_STATUS: Option[] = [
 export const QUOTE_STATUS: Option[] = [
   { value: "draft", label: "Draft" },
   { value: "sent", label: "Sent" },
+  { value: "approved", label: "Approved" },
   { value: "accepted", label: "Accepted" },
   { value: "rejected", label: "Rejected" },
   { value: "expired", label: "Expired" },

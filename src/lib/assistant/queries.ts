@@ -27,6 +27,19 @@ const aed = (n: number) =>
     .format(Number(n || 0));
 const round = (n: number, d = 1) => Number(Number(n || 0).toFixed(d));
 
+async function hidesMoney() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return true;
+  const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  return data?.role === "driver" || data?.role === "mechanic";
+}
+
+const noRates: Answer = {
+  headline: "Rates are not part of your view.",
+  detail: "Agreed rates, margins and detention charges stay with the office.",
+};
+
 /* ------------------------------ operations ------------------------------- */
 
 export async function liveTrips(): Promise<Answer> {
@@ -62,6 +75,7 @@ export async function liveTrips(): Promise<Answer> {
 }
 
 export async function worstVehicles(): Promise<Answer> {
+  if (await hidesMoney()) return noRates;
   const supabase = await createClient();
   const { data } = await supabase
     .from("vehicle_pnl")
@@ -248,12 +262,12 @@ export async function monthSoFar(): Promise<Answer> {
 }
 
 export async function detentionRecovered(): Promise<Answer> {
+  if (await hidesMoney()) return noRates;
   const supabase = await createClient();
   const { data } = await supabase
-    .from("trips")
-    .select("trip_no, planned_for, detention_hours, detention_charge, customers(name)")
+    .from("trip_margin")
+    .select("trip_no, planned_for, detention_hours, detention_charge, customer_name")
     .gt("detention_charge", 0)
-    .is("deleted_at", null)
     .order("detention_charge", { ascending: false });
 
   const rows = data ?? [];
@@ -272,7 +286,7 @@ export async function detentionRecovered(): Promise<Answer> {
           columns: ["Trip", "Customer", "Waiting", "Charged"],
           rows: rows.slice(0, 12).map((t) => ({
             Trip: t.trip_no,
-            Customer: (t.customers as { name: string } | null)?.name ?? "—",
+            Customer: t.customer_name ?? "—",
             Waiting: `${round(Number(t.detention_hours))} h`,
             Charged: aed(Number(t.detention_charge)),
           })),
@@ -393,6 +407,7 @@ export async function partnerPosition(): Promise<Answer> {
 }
 
 export async function routeProfitability(): Promise<Answer> {
+  if (await hidesMoney()) return noRates;
   const supabase = await createClient();
   const { data } = await supabase
     .from("trip_margin")

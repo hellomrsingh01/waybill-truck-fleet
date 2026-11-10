@@ -7,11 +7,17 @@ import { customerFields, rateCardFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { today } from "@/lib/options";
 import { money, num, pct } from "@/lib/format";
+import { canWriteOps } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 export default async function CustomersPage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const canWrite = canWriteOps(me?.role);
   const [{ data: pnl }, { data: customers }, { data: rates }] = await Promise.all([
     supabase.from("customer_pnl").select("*").order("margin", { ascending: false }),
     supabase.from("customers").select("*").is("deleted_at", null),
@@ -32,9 +38,9 @@ export default async function CustomersPage() {
         eyebrow="Operations"
         title="Customers"
         subtitle="Which accounts actually make money, and what each has agreed to pay per route."
-        action={<CreateButton table="customers" label="Add customer" fields={fields}
+        action={canWrite ? <CreateButton table="customers" label="Add customer" fields={fields}
           description="Free waiting hours and the detention rate here drive the charge added to their invoices automatically."
-          defaults={{ payment_terms_days: 30, free_hours: 2, is_active: true }} />}
+          defaults={{ payment_terms_days: 30, free_hours: 2, is_active: true }} /> : undefined}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -53,7 +59,7 @@ export default async function CustomersPage() {
                 <Th>Customer</Th><Th align="right">Trips</Th><Th align="right">Revenue</Th>
                 <Th align="right">Margin</Th><Th align="right">Margin %</Th>
                 <Th align="right">Outstanding</Th><Th align="right">Terms</Th><Th>Detention</Th>
-                <Th align="right"></Th>
+                {canWrite ? <Th align="right"></Th> : null}
               </tr>
             </thead>
             <tbody>
@@ -84,6 +90,7 @@ export default async function CustomersPage() {
                     <Td className="text-[0.8rem] text-[var(--text-soft)]">
                       {src?.free_hours}h free · {money(src?.detention_rate)}/h
                     </Td>
+                    {canWrite ? (
                     <Td align="right">
                       {src ? (
                         <RowMenu table="customers" id={src.id} subject={src.name}
@@ -99,6 +106,7 @@ export default async function CustomersPage() {
                           }} />
                       ) : null}
                     </Td>
+                    ) : null}
                   </Tr>
                 );
               })}
@@ -112,14 +120,14 @@ export default async function CustomersPage() {
           <CardHeader
             title="Rate cards"
             subtitle="The agreed price per route. A trip billed below this is flagged before the invoice goes out."
-            action={<CreateButton table="rate_cards" label="Add rate" size="sm" fields={rateFields}
+            action={canWrite ? <CreateButton table="rate_cards" label="Add rate" size="sm" fields={rateFields}
               title="Add a rate card"
-              defaults={{ basis: "per_trip", is_active: true, effective_from: today() }} />}
+              defaults={{ basis: "per_trip", is_active: true, effective_from: today() }} /> : undefined}
           />
           {rates?.length ? (
             <Table>
               <thead>
-                <tr><Th>Customer</Th><Th>Route</Th><Th>Basis</Th><Th align="right">Rate</Th><Th align="right">Minimum</Th><Th align="right"></Th></tr>
+                <tr><Th>Customer</Th><Th>Route</Th><Th>Basis</Th><Th align="right">Rate</Th><Th align="right">Minimum</Th>{canWrite ? <Th align="right"></Th> : null}</tr>
               </thead>
               <tbody>
                 {rates.map((r) => (
@@ -131,6 +139,7 @@ export default async function CustomersPage() {
                     <Td><Badge tone="neutral">{r.basis.replace("_", " ")}</Badge></Td>
                     <Td align="right" className="font-medium">{money(r.rate)}</Td>
                     <Td align="right">{money(r.min_charge)}</Td>
+                    {canWrite ? (
                     <Td align="right">
                       <RowMenu table="rate_cards" id={r.id}
                         subject={`${r.origin} → ${r.destination}`} fields={rateFields}
@@ -140,6 +149,7 @@ export default async function CustomersPage() {
                           min_charge: r.min_charge ?? "", effective_from: r.effective_from,
                           effective_to: r.effective_to ?? "", is_active: r.is_active }} />
                     </Td>
+                    ) : null}
                   </Tr>
                 ))}
               </tbody>

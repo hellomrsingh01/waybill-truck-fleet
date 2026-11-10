@@ -47,6 +47,7 @@ different product, because role scoping is enforced in the database.
 | `ops@waybill.test` | Operations | Dispatch and costs, no partner ledger |
 | `balwinder@waybill.test` | Driver | His own trips only. No rates, no invoices, no other drivers |
 | `accounts@waybill.test` | Accountant | Reads the finances, changes nothing |
+| `mechanic@waybill.test` | Mechanic | Workshop, fleet and fuel — no rates or invoices |
 | `owner@gulfline.test` | A competitor's owner | A different tenant. Proves the wall |
 
 And the platform operator, at **`/admin`** — a different account with a

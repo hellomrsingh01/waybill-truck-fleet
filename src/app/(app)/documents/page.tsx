@@ -7,6 +7,7 @@ import { FilterChips, SearchBox, ExportButton } from "@/components/ui/toolbar";
 import { documentFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { fullDate, num } from "@/lib/format";
+import { canWriteOps, isMechanic } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,12 @@ export default async function DocumentsPage({
 }) {
   const { view = "all", q } = await searchParams;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const mechanic = isMechanic(me?.role);
+  const canWrite = canWriteOps(me?.role);
 
   const [{ data: docs }, { data: expiries }, { data: drivers }, { data: vehicles }] =
     await Promise.all([
@@ -27,11 +34,11 @@ export default async function DocumentsPage({
     ]);
 
   const stateOf = new Map((expiries ?? []).map((e) => [e.id, e]));
-  const all = docs ?? [];
+  const all = (docs ?? []).filter((d) => !mechanic || d.owner_kind === "vehicle");
   const counts = {
     all: all.length,
-    expired: (expiries ?? []).filter((e) => e.state === "expired").length,
-    expiring: (expiries ?? []).filter((e) => e.state === "expiring").length,
+    expired: all.filter((d) => stateOf.get(d.id)?.state === "expired").length,
+    expiring: all.filter((d) => stateOf.get(d.id)?.state === "expiring").length,
   };
 
   let rows = all;
@@ -46,7 +53,7 @@ export default async function DocumentsPage({
 
   const driverOpts = toOptions(drivers, (d) => `${d.code} · ${d.full_name}`);
   const vehicleOpts = toOptions(vehicles, (v) => `${v.code} · ${v.plate}`);
-  const fields = documentFields(driverOpts, vehicleOpts);
+  const fields = documentFields(driverOpts, vehicleOpts, mechanic ? "vehicle" : "all");
   const renewalCost = all.reduce((a, d) => a + Number(d.renewal_cost ?? 0), 0);
   const csv = rows.map((d) => ({
     doc_type: d.doc_type, number: d.number, belongs_to: stateOf.get(d.id)?.subject ?? "",
@@ -59,21 +66,27 @@ export default async function DocumentsPage({
       <PageHeader
         eyebrow="Governance"
         title="Documents"
-        subtitle="One register for visas, licences, registrations, insurance and permits. An expired document blocks dispatch — the rule stops the mistake rather than reporting it after a checkpoint has."
+        subtitle={mechanic
+          ? "Registrations, insurance and site papers for the trucks. An expired document blocks dispatch."
+          : "One register for visas, licences, registrations, insurance and permits. An expired document blocks dispatch — the rule stops the mistake rather than reporting it after a checkpoint has."}
         action={
           <>
             <ExportButton rows={csv} filename="documents" />
+            {canWrite ? (
             <CreateButton table="documents" label="Add document" fields={fields}
-              defaults={{ owner_kind: "driver" }} />
+              defaults={{ owner_kind: mechanic ? "vehicle" : "driver" }} />
+            ) : null}
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${mechanic ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <StatTile label="On file" value={all.length} format="int" icon={<FileText className="size-4" />} />
         <StatTile label="Expired" value={counts.expired} format="int" tone={counts.expired ? "crit" : "good"} icon={<ShieldX className="size-4" />} delay={0.05} />
         <StatTile label="Expiring within 60 days" value={counts.expiring} format="int" tone={counts.expiring ? "warn" : "good"} icon={<ShieldAlert className="size-4" />} delay={0.1} />
+        {mechanic ? null : (
         <StatTile label="Renewal cost on record" value={renewalCost} format="money" icon={<ShieldCheck className="size-4" />} delay={0.15} />
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -93,7 +106,8 @@ export default async function DocumentsPage({
                 <tr>
                   <Th>Document</Th><Th>Belongs to</Th><Th>Issued by</Th>
                   <Th align="right">Issued</Th><Th align="right">Expires</Th>
-                  <Th align="right">Days</Th><Th>State</Th><Th align="right"></Th>
+                  <Th align="right">Days</Th><Th>State</Th>
+                  {canWrite ? <Th align="right"></Th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -128,6 +142,7 @@ export default async function DocumentsPage({
                           <Badge tone="good">Valid</Badge>
                         )}
                       </Td>
+                      {canWrite ? (
                       <Td align="right">
                         <RowMenu table="documents" id={d.id} subject={`${d.doc_type} ${d.number ?? ""}`}
                           voidLabel="Remove document" fields={fields}
@@ -140,6 +155,7 @@ export default async function DocumentsPage({
                             notes: d.notes ?? "",
                           }} />
                       </Td>
+                      ) : null}
                     </Tr>
                   );
                 })}

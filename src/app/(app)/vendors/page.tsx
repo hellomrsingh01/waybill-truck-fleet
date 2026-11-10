@@ -6,6 +6,7 @@ import { CreateButton, RowMenu } from "@/components/ui/crud";
 import { FilterChips, SearchBox, ExportButton } from "@/components/ui/toolbar";
 import { vendorFields } from "@/lib/forms";
 import { money, num } from "@/lib/format";
+import { canWriteOps } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,11 @@ export default async function VendorsPage({
 }) {
   const { view = "all", q } = await searchParams;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const canWrite = canWriteOps(me?.role);
 
   const [{ data: vendors }, { data: spend }] = await Promise.all([
     supabase.from("vendors").select("*").is("deleted_at", null).order("name"),
@@ -61,8 +67,10 @@ export default async function VendorsPage({
         action={
           <>
             <ExportButton rows={csv} filename="suppliers" />
+            {canWrite ? (
             <CreateButton table="vendors" label="Add supplier" fields={fields}
               defaults={{ category: "general", payment_terms_days: 30, is_carrier: false }} />
+            ) : null}
           </>
         }
       />
@@ -90,7 +98,8 @@ export default async function VendorsPage({
               <thead>
                 <tr>
                   <Th>Supplier</Th><Th>Category</Th><Th>Contact</Th><Th>Phone</Th>
-                  <Th align="right">Terms</Th><Th align="right">Spend to date</Th><Th align="right"></Th>
+                  <Th align="right">Terms</Th><Th align="right">Spend to date</Th>
+                  {canWrite ? <Th align="right"></Th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -109,6 +118,7 @@ export default async function VendorsPage({
                     <Td className="text-[0.82rem] text-[var(--text-soft)]">{v.phone ?? "—"}</Td>
                     <Td align="right">{num(v.payment_terms_days)}d</Td>
                     <Td align="right" className="font-medium">{money(byVendor.get(v.id) ?? 0)}</Td>
+                    {canWrite ? (
                     <Td align="right">
                       <RowMenu table="vendors" id={v.id} subject={v.name} fields={fields}
                         voidLabel="Remove supplier"
@@ -120,6 +130,7 @@ export default async function VendorsPage({
                           payment_terms_days: v.payment_terms_days, notes: v.notes ?? "",
                         }} />
                     </Td>
+                    ) : null}
                   </Tr>
                 ))}
               </tbody>

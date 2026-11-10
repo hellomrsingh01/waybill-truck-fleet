@@ -7,20 +7,68 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader, Badge, Table, Th, Td, Tr, Empty } from "@/components/ui/primitives";
 import { StatTile, Reveal } from "@/components/ui/stat";
-import { TripStateBadge, LIVE_STATES } from "@/components/ui/trip-state";
+import { TripStateBadge, LIVE_STATES, TRIP_STATES, STATE_LABEL, stateIndex } from "@/components/ui/trip-state";
+import { PeriodFilter, type PeriodKey } from "./period-filter";
+import { DayStatusFilter, DaysWithTrips } from "./day-status";
+import { FilterChips } from "@/components/ui/toolbar";
 import { MarginChart, type Point } from "@/components/charts/margin-chart";
-import { money, num, shortDate, relative, pct, isoDate, monthStart, daysAgo } from "@/lib/format";
+import { money, num, shortDate, fullDate, relative, pct, isoDate, monthStart, daysAgo } from "@/lib/format";
 import { Button } from "@/components/ui/primitives";
+import { canAccessPath, canCreateTrip, canWriteOps, hidesMoney, isAccountant, isDriver, isMechanic } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+type PresetKey = Exclude<PeriodKey, "custom">;
+
+const PERIOD: Record<PresetKey, { tile: string; hint: string; chart: string }> = {
+  mtd: { tile: "MTD", hint: "this month", chart: "Weekly, this month" },
+  "7d": { tile: "7 days", hint: "these 7 days", chart: "Weekly, last 7 days" },
+  "30d": { tile: "30 days", hint: "these 30 days", chart: "Weekly, last 30 days" },
+  "90d": { tile: "90 days", hint: "these 90 days", chart: "Weekly, last 90 days" },
+};
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function resolveRange(
+  range: string | undefined,
+  fromParam: string | undefined,
+  toParam: string | undefined,
+  now: Date,
+): { key: PeriodKey; from: string; to: string } {
+  if (fromParam && toParam && ISO_DATE.test(fromParam) && ISO_DATE.test(toParam)) {
+    const from = fromParam <= toParam ? fromParam : toParam;
+    const to = fromParam <= toParam ? toParam : fromParam;
+    return { key: "custom", from, to };
+  }
+  const key: PresetKey =
+    range === "7d" || range === "30d" || range === "90d" ? range : "mtd";
+  const to = isoDate(now);
+  const from =
+    key === "7d" ? daysAgo(6, now)
+    : key === "30d" ? daysAgo(29, now)
+    : key === "90d" ? daysAgo(89, now)
+    : monthStart(now);
+  return { key, from, to };
+}
+
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string; day?: string; stage?: string }>;
+}) {
+  const { range, from: fromParam, to: toParam, day: dayParam, stage: stageParam } = await searchParams;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
   const now = new Date();
-  const from = monthStart(now);
-  const to = isoDate(now);
-  const ninetyAgo = daysAgo(90, now);
+  const today = isoDate(now);
+  const day = dayParam && ISO_DATE.test(dayParam) ? dayParam : today;
+  const stages = new Set<string>([...TRIP_STATES, "cancelled"]);
+  const stage = stageParam && stages.has(stageParam) ? stageParam : "all";
+  const { key, from, to } = resolveRange(range, fromParam, toParam, now);
+  const period = key === "custom"
+    ? { tile: "Custom", hint: "in this range", chart: `Weekly, ${shortDate(from)} – ${shortDate(to)}` }
+    : PERIOD[key];
 
   const [
     { data: summary },
@@ -32,13 +80,15 @@ export default async function Dashboard() {
     { data: pipeline },
     { data: activity },
     { data: monthCosts },
+    { data: dayTrips },
+    { data: plannedDates },
+    { data: me },
   ] = await Promise.all([
     supabase.rpc("dashboard_summary", { p_from: from, p_to: to }),
     supabase
-      .from("trips")
+      .from("trip_margin")
       .select("id, trip_no, state, origin, destination, planned_for, agreed_rate")
       .in("state", [...LIVE_STATES])
-      .is("deleted_at", null)
       .order("planned_for", { ascending: false })
       .limit(8),
     supabase
@@ -50,7 +100,8 @@ export default async function Dashboard() {
     supabase
       .from("trip_margin")
       .select("planned_for, revenue, margin")
-      .gte("planned_for", ninetyAgo)
+      .gte("planned_for", from)
+      .lte("planned_for", to)
       .order("planned_for"),
     supabase
       .from("fuel_logs")
@@ -61,10 +112,9 @@ export default async function Dashboard() {
       .limit(4),
     supabase
       .from("document_expiries")
-      .select("id, doc_type, subject, expires_on, days_left, state")
+      .select("id, doc_type, subject, expires_on, days_left, state, owner_kind")
       .in("state", ["expiring", "expired"])
-      .order("expires_on")
-      .limit(5),
+      .order("expires_on"),
     supabase
       .from("quotation_pipeline")
       .select("id, quote_no, customer_name, total, status, days_left, is_expiring")
@@ -80,10 +130,32 @@ export default async function Dashboard() {
       .select("base_amount")
       .eq("status", "approved")
       .is("deleted_at", null)
-      .gte("spent_on", from),
+      .gte("spent_on", from)
+      .lte("spent_on", to),
+    supabase
+      .from("trip_margin")
+      .select("id, trip_no, state, origin, destination, vehicle_code, driver_name, awaiting_approval")
+      .eq("planned_for", day)
+      .order("trip_no"),
+    supabase
+      .from("trip_margin")
+      .select("planned_for")
+      .gte("planned_for", from)
+      .lte("planned_for", to)
+      .not("planned_for", "is", null),
+    user
+      ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const s = (summary ?? {}) as Record<string, number>;
+  const driver = isDriver(me?.role);
+  const mechanic = isMechanic(me?.role);
+  const accountant = isAccountant(me?.role);
+  const officeDash = !driver && !mechanic;
+  const showRate = !hidesMoney(me?.role);
+  const canWrite = canWriteOps(me?.role);
+  const papers = (expiring ?? []).filter((d) => !mechanic || d.owner_kind === "vehicle");
   const pipelineValue = (pipeline ?? []).reduce((a, q) => a + Number(q.total ?? 0), 0);
   const costsThisMonth = (monthCosts ?? []).reduce((a, e) => a + Number(e.base_amount ?? 0), 0);
 
@@ -110,6 +182,32 @@ export default async function Dashboard() {
   });
   const chart = [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
 
+  const busyDays = new Map<string, number>();
+  for (const row of plannedDates ?? []) {
+    if (!row.planned_for) continue;
+    busyDays.set(row.planned_for, (busyDays.get(row.planned_for) ?? 0) + 1);
+  }
+  const daysWithTrips = [...busyDays.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .slice(0, 12)
+    .map(([date, count]) => ({ date, label: shortDate(date), count }));
+
+  const dayRows = dayTrips ?? [];
+  const dayCounts = new Map<string, number>();
+  for (const trip of dayRows) {
+    const state = trip.state ?? "created";
+    dayCounts.set(state, (dayCounts.get(state) ?? 0) + 1);
+  }
+  const dayOptions = [
+    { key: "all", label: "All", count: dayRows.length },
+    ...[...TRIP_STATES, "cancelled" as const]
+      .filter((state) => (dayCounts.get(state) ?? 0) > 0 || state === stage)
+      .map((state) => ({ key: state, label: STATE_LABEL[state] ?? state, count: dayCounts.get(state) ?? 0 })),
+  ];
+  const dayShown = stage === "all" ? dayRows : dayRows.filter((trip) => (trip.state ?? "created") === stage);
+  const dayLeftYard = dayRows.filter((trip) => trip.state !== "cancelled" && stateIndex(trip.state ?? "") >= stateIndex("in_transit")).length;
+  const dayDelivered = dayRows.filter((trip) => trip.state !== "cancelled" && stateIndex(trip.state ?? "") >= stateIndex("delivered")).length;
+
   const marginPct = s.revenue ? (s.margin / s.revenue) * 100 : 0;
   const vehicleMap = new Map((vehicles ?? []).map((v) => [v.id, v]));
 
@@ -126,11 +224,11 @@ export default async function Dashboard() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1.5">
-            Operations ·{" "}
+            {driver ? "Driver" : mechanic ? "Workshop" : accountant ? "Accounts" : "Operations"} ·{" "}
             {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           </p>
           <h1 className="font-display text-[2.1rem] font-bold leading-none tracking-[-0.015em]">
-            Command centre
+            {driver ? "Your trips" : mechanic ? "Garage" : accountant ? "The books" : "Command centre"}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -139,36 +237,146 @@ export default async function Dashboard() {
               <Sparkles className="size-3.5" /> Ask
             </Button>
           </Link>
+          {officeDash && canWrite ? (
           <Link href="/quotations">
             <Button variant="secondary">
               <FileSignature className="size-3.5" /> Quote
             </Button>
           </Link>
+          ) : null}
+          {canWrite ? (
           <Link href="/fuel">
             <Button variant="secondary">
               <Fuel className="size-3.5" /> Log fuel
             </Button>
           </Link>
+          ) : null}
+          {canCreateTrip(me?.role) ? (
           <Link href="/trips">
             <Button variant="primary">
               <Plus className="size-3.5" /> New trip
             </Button>
           </Link>
+          ) : null}
         </div>
       </div>
 
+      <Card className="mb-4">
+        <CardHeader
+          title="Day's progress"
+          subtitle={
+            dayRows.length
+              ? `${fullDate(day)} · ${num(dayLeftYard)} of ${num(dayRows.length)} have left the yard · ${num(dayDelivered)} delivered or further`
+              : `${fullDate(day)} · no trips planned`
+          }
+          action={<DayStatusFilter day={day} today={today} />}
+        />
+        <div className="space-y-3 px-5 py-3">
+          <DaysWithTrips days={daysWithTrips} active={day} />
+          <FilterChips param="stage" options={dayOptions} />
+        </div>
+        {dayRows.length === 0 ? (
+          <Empty
+            title="No trips on this day"
+            hint={daysWithTrips.length ? "Pick one of the days above. Those are the days in this range that have trips." : "No trips were planned in this date range."}
+          />
+        ) : dayShown.length ? (
+          <Table>
+            <thead>
+              <tr>
+                <Th>Trip</Th>
+                <Th>Route</Th>
+                <Th>Truck</Th>
+                <Th>Driver</Th>
+                <Th>State</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {dayShown.map((trip) => (
+                <Tr key={trip.id}>
+                  <Td>
+                    <Link href={`/trips/${trip.id}`} className="font-mono text-[0.8rem] font-medium text-brand-600 hover:underline dark:text-brand-300">
+                      {trip.trip_no}
+                    </Link>
+                    {trip.awaiting_approval ? (
+                      <span className="block text-[0.72rem] text-warn-600 dark:text-warn-300">Held for a rate</span>
+                    ) : null}
+                  </Td>
+                  <Td>
+                    {trip.origin} <span className="text-[var(--text-faint)]">→</span> {trip.destination}
+                  </Td>
+                  <Td className="font-mono text-[0.8rem]">{trip.vehicle_code ?? "—"}</Td>
+                  <Td>{trip.driver_name ?? "—"}</Td>
+                  <Td><TripStateBadge state={trip.state ?? "created"} /></Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <Empty title="Nothing in this stage" hint="Pick another stage, or another day." />
+        )}
+      </Card>
+
+      <div className="mb-4">
+        <p className="eyebrow mb-1.5">Dashboard period</p>
+        <p className="mb-2 text-[0.8rem] text-[var(--text-soft)]">
+          Filters the figures, chart and totals below
+        </p>
+        <PeriodFilter active={key} from={from} to={to} />
+      </div>
+
       {/* Headline figures */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {!officeDash ? (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Revenue · MTD"
-          value={s.revenue ?? 0}
-          format="money"
-          icon={<TrendingUp className="size-4" />}
-          hint={`${num(s.trip_count)} trips this month`}
+          label="On the road"
+          value={s.active_trips ?? 0}
+          format="int"
+          tone="brand"
+          icon={<RouteIcon className="size-4" />}
+          hint={driver ? "Your trips still live" : "Trucks still out"}
           delay={0}
         />
         <StatTile
-          label="Gross margin · MTD"
+          label={`Trips · ${period.tile}`}
+          value={s.trip_count ?? 0}
+          format="int"
+          icon={<Truck className="size-4" />}
+          hint={driver ? `Assigned to you ${period.hint}` : `Planned ${period.hint}`}
+          delay={0.05}
+        />
+        <StatTile
+          label="Papers expiring"
+          value={mechanic ? papers.length : (s.docs_expiring ?? 0) + (s.docs_expired ?? 0)}
+          format="int"
+          tone={(s.docs_expired ?? 0) ? "crit" : (s.docs_expiring ?? 0) ? "warn" : "good"}
+          icon={<ShieldAlert className="size-4" />}
+          hint={driver ? "Your documents" : "Fleet papers"}
+          delay={0.1}
+        />
+        <StatTile
+          label="Fuel outside baseline"
+          value={s.fuel_anomalies ?? 0}
+          format="int"
+          tone={(s.fuel_anomalies ?? 0) ? "crit" : "good"}
+          icon={<Fuel className="size-4" />}
+          hint={driver ? `Your fills ${period.hint}` : `Fills ${period.hint}`}
+          delay={0.15}
+        />
+      </div>
+      ) : (
+      <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatTile
+          label={`Revenue · ${period.tile}`}
+          value={s.revenue ?? 0}
+          format="money"
+          icon={<TrendingUp className="size-4" />}
+          hint={`${num(s.trip_count)} trips ${period.hint}`}
+          delay={0}
+        />
+        <StatTile
+          label={`Gross margin · ${period.tile}`}
           value={s.margin ?? 0}
           format="money"
           tone={(s.margin ?? 0) >= 0 ? "good" : "crit"}
@@ -214,8 +422,8 @@ export default async function Dashboard() {
 
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Costs · MTD" value={costsThisMonth} format="money"
-          icon={<Coins className="size-4" />} hint="Approved spend this month" delay={0.22}
+          label={`Costs · ${period.tile}`} value={costsThisMonth} format="money"
+          icon={<Coins className="size-4" />} hint={`Approved spend ${period.hint}`} delay={0.22}
         />
         <StatTile
           label="Out for response" value={pipelineValue} format="money" tone="brand"
@@ -229,17 +437,20 @@ export default async function Dashboard() {
         <StatTile
           label="Fuel outside baseline" value={s.fuel_anomalies ?? 0} format="int"
           tone={(s.fuel_anomalies ?? 0) ? "crit" : "good"}
-          icon={<Fuel className="size-4" />} hint="Fills this month" delay={0.28}
+          icon={<Fuel className="size-4" />} hint={`Fills ${period.hint}`} delay={0.28}
         />
       </div>
+      </>
+      )}
 
       {/* Chart + action queue */}
+      {officeDash ? (
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <Reveal delay={0.25}>
           <Card className="h-full">
             <CardHeader
               title="Revenue and margin"
-              subtitle="Weekly, last 90 days"
+              subtitle={period.chart}
               action={
                 <div className="flex items-center gap-3 text-[0.75rem] text-[var(--text-soft)]">
                   <span className="flex items-center gap-1.5">
@@ -296,7 +507,7 @@ export default async function Dashboard() {
                   tone: "warn" as const,
                   money: true,
                 },
-              ].map((row) => (
+              ].filter((row) => canAccessPath(me?.role, row.href)).map((row) => (
                 <li key={row.label + row.href}>
                   <Link
                     href={row.href}
@@ -318,9 +529,11 @@ export default async function Dashboard() {
           </Card>
         </Reveal>
       </div>
+      ) : null}
 
       {/* Fleet board + live trips */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className={`mt-4 grid gap-4 ${driver ? "" : "lg:grid-cols-[1fr_1.4fr]"}`}>
+        {driver ? null : (
         <Reveal delay={0.35}>
           <Card className="h-full">
             <CardHeader
@@ -357,12 +570,13 @@ export default async function Dashboard() {
             </ul>
           </Card>
         </Reveal>
+        )}
 
         <Reveal delay={0.4}>
           <Card className="h-full">
             <CardHeader
               title="On the road now"
-              subtitle="Trips the office no longer has to phone about"
+              subtitle={driver ? "Your live trips" : mechanic ? "Which trucks are out" : "Trips the office no longer has to phone about"}
               action={
                 <Link
                   href="/trips"
@@ -379,7 +593,7 @@ export default async function Dashboard() {
                     <Th>Trip</Th>
                     <Th>Route</Th>
                     <Th>State</Th>
-                    <Th align="right">Rate</Th>
+                    {showRate ? <Th align="right">Rate</Th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -403,9 +617,9 @@ export default async function Dashboard() {
                         </span>
                       </Td>
                       <Td>
-                        <TripStateBadge state={t.state} />
+                        <TripStateBadge state={t.state ?? "assigned"} />
                       </Td>
-                      <Td align="right">{money(t.agreed_rate)}</Td>
+                      {showRate ? <Td align="right">{money(t.agreed_rate)}</Td> : null}
                     </Tr>
                   ))}
                 </tbody>
@@ -421,6 +635,7 @@ export default async function Dashboard() {
       </div>
 
       {/* Activity + pipeline */}
+      {officeDash ? (
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Reveal delay={0.42}>
           <Card className="h-full">
@@ -499,6 +714,7 @@ export default async function Dashboard() {
           </Card>
         </Reveal>
       </div>
+      ) : null}
 
       {/* Anomalies + expiries */}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -506,7 +722,7 @@ export default async function Dashboard() {
           <Card>
             <CardHeader
               title="Fuel outside baseline"
-              subtitle="Each truck measured against its own history, not a fleet average"
+              subtitle={driver ? "Your fills, measured against that truck's own history" : "Each truck measured against its own history, not a fleet average"}
             />
             {anomalies?.length ? (
               <ul className="divide-y">
@@ -544,7 +760,7 @@ export default async function Dashboard() {
           <Card>
             <CardHeader
               title="Expiring paperwork"
-              subtitle="One list across drivers, vehicles and the company"
+              subtitle={driver ? "Your documents" : mechanic ? "Vehicle papers that keep a truck legal" : "One list across drivers, vehicles and the company"}
               action={
                 <Link
                   href="/compliance"
@@ -554,9 +770,9 @@ export default async function Dashboard() {
                 </Link>
               }
             />
-            {expiring?.length ? (
+            {papers.length ? (
               <ul className="divide-y">
-                {expiring.map((d) => (
+                {papers.slice(0, 5).map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-5 py-3">
                     <ShieldAlert
                       className={

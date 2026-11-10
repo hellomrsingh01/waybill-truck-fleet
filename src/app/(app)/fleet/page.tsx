@@ -2,8 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/primitives";
 import { CreateButton } from "@/components/ui/crud";
 import { Tabs, ExportButton } from "@/components/ui/toolbar";
-import { vehicleFields, documentFields } from "@/lib/forms";
+import { vehicleFields, documentFields, without } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
+import { canWriteOps, isMechanic } from "@/lib/roles";
 import { VehiclesTab, type Vehicle } from "./vehicles-tab";
 import { DocumentsTab, type Doc } from "./documents-tab";
 import { ComplianceTab, type Compliance } from "./compliance-tab";
@@ -25,8 +26,17 @@ export default async function FleetPage({
   const tab = sp.tab === "documents" || sp.tab === "compliance" ? sp.tab : "vehicles";
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const mechanic = isMechanic(me?.role);
+  const canWrite = canWriteOps(me?.role);
+  const vFields = mechanic
+    ? without(vehicleFields(), ["purchase_cost", "purchase_date", "monthly_depreciation", "monthly_insurance", "tag"])
+    : vehicleFields();
 
-  const [{ data: inventory }, { data: pnl }, { data: compliance }, { data: docs }, { data: drivers }] =
+  const [{ data: inventory }, { data: pnl }, { data: compliance }, { data: docs }, { data: drivers }, { data: fills }] =
     await Promise.all([
       supabase.from("vehicle_inventory").select("*").order("code"),
       supabase.from("vehicle_pnl").select("id, revenue, margin, total_km, trip_count, maintenance_cost, cost_per_km"),
@@ -36,7 +46,37 @@ export default async function FleetPage({
         .select("*, vehicles!inner(code, plate, company_vehicle_id)")
         .order("expires_on", { nullsFirst: false }),
       supabase.from("drivers").select("id, code, full_name").is("deleted_at", null).order("full_name"),
+      supabase.from("fuel_logs").select("vehicle_id, filled_at, litres, amount, l_per_100km, full_tank").is("deleted_at", null),
     ]);
+
+  const fuelMap = new Map<string, { avg: number | null; fullAt: string | null; fullLitres: number | null; fullAmount: number | null }>();
+  const samples = new Map<string, number[]>();
+  for (const fill of fills ?? []) {
+    if (fill.l_per_100km != null) {
+      const list = samples.get(fill.vehicle_id) ?? [];
+      list.push(Number(fill.l_per_100km));
+      samples.set(fill.vehicle_id, list);
+    }
+    if (!fill.full_tank) continue;
+    const current = fuelMap.get(fill.vehicle_id);
+    if (current?.fullAt && current.fullAt >= fill.filled_at) continue;
+    fuelMap.set(fill.vehicle_id, {
+      avg: null,
+      fullAt: fill.filled_at,
+      fullLitres: Number(fill.litres),
+      fullAmount: Number(fill.amount),
+    });
+  }
+  for (const [id, list] of samples) {
+    const avg = list.reduce((sum, n) => sum + n, 0) / list.length;
+    const current = fuelMap.get(id);
+    fuelMap.set(id, {
+      avg,
+      fullAt: current?.fullAt ?? null,
+      fullLitres: current?.fullLitres ?? null,
+      fullAmount: current?.fullAmount ?? null,
+    });
+  }
 
   const vehicles = (inventory ?? []) as Vehicle[];
   const pnlMap = new Map(
@@ -62,6 +102,7 @@ export default async function FleetPage({
 
   const vehicleOptions = toOptions(vehicles, (v) => `${v.code} · ${v.plate}`);
   const driverOptions = toOptions(drivers, (d) => `${d.code} · ${d.full_name}`);
+  const dFields = documentFields(driverOptions, vehicleOptions, mechanic ? "vehicle" : "all");
 
   const ACTION = {
     vehicles: (
@@ -77,13 +118,15 @@ export default async function FleetPage({
           }))}
           filename="vehicles"
         />
+        {canWrite ? (
         <CreateButton
           table="vehicles"
           label="Add vehicle"
-          fields={vehicleFields()}
+          fields={vFields}
           description="Depreciation and insurance entered here are apportioned into every trip's margin."
           defaults={{ kind: "truck", status: "available", ownership: "owned", fuel: "diesel", odometer: 0 }}
         />
+        ) : null}
       </>
     ),
     documents: (
@@ -96,13 +139,15 @@ export default async function FleetPage({
           }))}
           filename="vehicle-documents"
         />
+        {canWrite ? (
         <CreateButton
           table="documents"
           label="Add document"
-          fields={documentFields(driverOptions, vehicleOptions)}
+          fields={dFields}
           description="Expiry alerts fire at 60, 30, 15 and 7 days. A lapsed document shows red on the compliance matrix."
           defaults={{ owner_kind: "vehicle" }}
         />
+        ) : null}
       </>
     ),
     compliance: (
@@ -126,7 +171,9 @@ export default async function FleetPage({
       <PageHeader
         eyebrow="Operations"
         title="Vehicle inventory"
-        subtitle="Every asset in the fleet, the papers that keep it legal, and what it earns. A truck that cannot pass a gate is worth no more than one that cannot start."
+        subtitle={mechanic
+          ? "Every asset in the fleet and the papers that keep it legal. A truck that cannot pass a gate cannot leave the yard."
+          : "Every asset in the fleet, the papers that keep it legal, and what it earns. A truck that cannot pass a gate is worth no more than one that cannot start."}
         action={ACTION}
       />
 
@@ -148,6 +195,10 @@ export default async function FleetPage({
           fuel={sp.fuel}
           equipment={sp.equipment}
           page={page}
+          fuelSummary={fuelMap}
+          showMoney={!mechanic}
+          canWrite={canWrite}
+          fields={vFields}
         />
       ) : null}
 
@@ -160,6 +211,7 @@ export default async function FleetPage({
           q={sp.q}
           expiry={sp.expiry}
           page={page}
+          canWrite={canWrite}
         />
       ) : null}
 

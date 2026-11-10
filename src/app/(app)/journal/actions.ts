@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
+import { canWriteBooks } from "@/lib/roles";
 
 export type DraftLine = {
   code: string;
@@ -27,10 +28,11 @@ export async function createJournalEntry(input: {
     if (!user) return fail("Not signed in");
     const { data: profile } = await supabase
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, role")
       .eq("id", user.id)
       .single();
     if (!profile) return fail("Could not resolve your company");
+    if (!canWriteBooks(profile.role)) return fail("Only accounts can post to the journal");
 
     const lines = input.lines
       .filter((l) => l.code && (Number(l.debit) > 0 || Number(l.credit) > 0))
@@ -75,6 +77,14 @@ export async function createJournalEntry(input: {
 export async function reverseJournalEntry(id: string, reason: string): Promise<ActionResult> {
   try {
     const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return fail("Not signed in");
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!canWriteBooks(me?.role)) return fail("Only accounts can post to the journal");
     const { error } = await supabase.rpc("reverse_entry", { p_entry: id, p_reason: reason });
     if (error) throw error;
     revalidatePath("/journal");

@@ -34,7 +34,8 @@ begin
       ('a0000000-0000-0000-0000-000000000003'::uuid,'ops@waybill.test','Priya Nair','operations'),
       ('a0000000-0000-0000-0000-000000000004'::uuid,'accounts@waybill.test','Imran Qureshi','accountant'),
       ('a0000000-0000-0000-0000-000000000005'::uuid,'balwinder@waybill.test','Balwinder Singh','driver'),
-      ('a0000000-0000-0000-0000-000000000006'::uuid,'mohammed@waybill.test','Mohammed Aslam','driver')
+      ('a0000000-0000-0000-0000-000000000006'::uuid,'mohammed@waybill.test','Mohammed Aslam','driver'),
+      ('a0000000-0000-0000-0000-000000000007'::uuid,'mechanic@waybill.test','Fareed Khan','mechanic')
     ) as t(id,email,name,role)
   loop
     -- GoTrue scans these token columns into non-nullable Go strings, so they
@@ -294,14 +295,14 @@ begin
     insert into trips (
       tenant_id, trip_no, customer_id, vehicle_id, driver_id, state,
       origin, destination, distance_km, cargo_type, weight_tons,
-      agreed_rate, card_rate, currency, planned_for,
+      currency, planned_for,
       assigned_at, accepted_at, at_loading_at, loaded_at, at_unloading_at, delivered_at,
       pod_at, verified_at, odo_start, odo_end, empty_km, pod_path, created_by
     ) values (
       v_ten, 'TR-' || to_char(v_day,'YYMM') || '-' || lpad(i::text,4,'0'),
       routes[ri][1]::uuid, v_veh, v_drv, v_state,
       routes[ri][2], routes[ri][3], round(v_km,1), routes[ri][6], round((18 + random()*14)::numeric, 2),
-      round(v_agreed,2), v_rate, 'AED', v_day,
+      'AED', v_day,
       v_base - interval '14 hours',
       case when v_state in ('assigned') then null else v_base - interval '12 hours' end,
       case when v_state in ('assigned','accepted') then null else v_load end,
@@ -318,18 +319,23 @@ begin
       'a0000000-0000-0000-0000-000000000003'
     ) returning id into v_trip;
 
+    update trip_commercials set agreed_rate = round(v_agreed, 2), card_rate = v_rate
+    where trip_id = v_trip;
+
     -- detention, computed the same way the live state machine computes it
     update trips tp set
       detention_hours = greatest(
         extract(epoch from (coalesce(tp.loaded_at,tp.at_loading_at) - tp.at_loading_at))/3600.0
       + extract(epoch from (coalesce(tp.delivered_at,tp.at_unloading_at) - tp.at_unloading_at))/3600.0
-      - coalesce(c.free_hours, 2), 0),
-      detention_charge = round(greatest(
-        extract(epoch from (coalesce(tp.loaded_at,tp.at_loading_at) - tp.at_loading_at))/3600.0
-      + extract(epoch from (coalesce(tp.delivered_at,tp.at_unloading_at) - tp.at_unloading_at))/3600.0
-      - coalesce(c.free_hours, 2), 0) * coalesce(c.detention_rate,0), 2)
+      - coalesce(c.free_hours, 2), 0)
     from customers c
     where tp.id = v_trip and c.id = tp.customer_id and tp.at_loading_at is not null;
+
+    update trip_commercials k set
+      detention_charge = round(tp.detention_hours * coalesce(c.detention_rate, 0), 2)
+    from trips tp
+    join customers c on c.id = tp.customer_id
+    where k.trip_id = v_trip and tp.id = v_trip and tp.at_loading_at is not null;
 
     -- trip events
     insert into trip_events (tenant_id, trip_id, from_state, to_state, at, actor_name)
@@ -477,9 +483,11 @@ declare
   tr record; v_inv uuid; n int := 0; v_sub numeric; v_tax numeric;
 begin
   for tr in
-    select * from trips
-    where tenant_id = v_ten and state in ('invoiced','paid')
-    order by planned_for
+    select t.*, k.agreed_rate, k.detention_charge, k.other_charges
+    from trips t
+    join trip_commercials k on k.trip_id = t.id
+    where t.tenant_id = v_ten and t.state in ('invoiced','paid')
+    order by t.planned_for
   loop
     n := n + 1;
     v_sub := tr.agreed_rate + tr.detention_charge + tr.other_charges;
@@ -622,7 +630,7 @@ do $$
 declare
   v_gulf uuid := '22222222-2222-2222-2222-222222222222';
   v_user uuid := 'a0000000-0000-0000-0000-0000000000ff';
-  v_veh  uuid; v_cus uuid; v_drv uuid;
+  v_veh  uuid; v_cus uuid; v_drv uuid; v_trip uuid;
 begin
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
                           email_confirmed_at, created_at, updated_at,
@@ -659,9 +667,12 @@ begin
   returning id into v_cus;
 
   insert into trips (tenant_id, trip_no, customer_id, vehicle_id, driver_id, state,
-                     origin, destination, distance_km, agreed_rate, planned_for)
+                     origin, destination, distance_km, planned_for)
   values (v_gulf, 'GL-TR-0001', v_cus, v_veh, v_drv, 'paid',
-          'Sohar', 'Jebel Ali', 412, 5100, current_date - 5);
+          'Sohar', 'Jebel Ali', 412, current_date - 5)
+  returning id into v_trip;
+
+  update trip_commercials set agreed_rate = 5100 where trip_id = v_trip;
 end $$;
 
 -- ---------------------------------------------------------------------------

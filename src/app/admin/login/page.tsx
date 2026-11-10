@@ -3,6 +3,7 @@ import { getPlatformAdmin } from "@/lib/supabase/admin";
 import { AdminLoginForm } from "./form";
 import { TenantUserNotice } from "./notice";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,10 @@ export default async function AdminLoginPage() {
   if (user) return <TenantUserNotice email={user.email ?? ""} />;
 
   return (
-    <div className="grid min-h-screen place-items-center bg-ink-950 px-6 py-12">
+    <div className="relative grid min-h-screen place-items-center bg-[var(--page)] px-6 py-12">
+      <div className="absolute right-5 top-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm">
         <div className="mb-8 flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-md bg-crit-500">
@@ -30,10 +34,10 @@ export default async function AdminLoginPage() {
             </svg>
           </span>
           <span>
-            <span className="block font-display text-[1.3rem] font-bold leading-none tracking-tight text-white">
+            <span className="block font-display text-[1.3rem] font-bold leading-none tracking-tight">
               Waybill Platform
             </span>
-            <span className="block text-[0.72rem] leading-tight text-ink-400">
+            <span className="block text-[0.72rem] leading-tight text-[var(--text-faint)]">
               Operator console
             </span>
           </span>
@@ -41,7 +45,7 @@ export default async function AdminLoginPage() {
 
         <AdminLoginForm />
 
-        <p className="mt-6 border-t border-ink-800 pt-4 text-[0.75rem] leading-relaxed text-ink-500">
+        <p className="mt-6 border-t pt-4 text-[0.75rem] leading-relaxed text-[var(--text-faint)]">
           This console is separate from every customer login and can create,
           suspend and inspect companies. Everything done here is written into the
           affected company&apos;s own audit trail, under your name.

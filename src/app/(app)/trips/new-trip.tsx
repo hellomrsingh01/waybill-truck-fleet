@@ -14,16 +14,18 @@ import type { Field, FormValues } from "@/components/ui/entity-form";
 export function NewTripButton({
   fields,
   defaults,
+  description = "Assigning a truck or driver whose documents have lapsed is refused. Paperwork attached here is uploaded once the trip exists.",
 }: {
   fields: Field[];
   defaults: FormValues;
+  description?: string;
 }) {
   return (
     <CreateButton
       table="trips"
       label="New trip"
       fields={fields}
-      description="Assigning a truck or driver whose documents have lapsed is refused. Paperwork attached here is uploaded once the trip exists."
+      description={description}
       defaults={defaults}
       afterSave={uploadTripFiles}
     />

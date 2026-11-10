@@ -8,6 +8,7 @@ import { billFields, billPaymentFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { today } from "@/lib/options";
 import { money, money2, shortDate } from "@/lib/format";
+import { canWriteBooks } from "@/lib/roles";
 import { ApproveBill } from "./approve";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +27,9 @@ export default async function BillsPage({
 }) {
   const { view = "all", q } = await searchParams;
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  const [{ data: bills }, { data: vendors }, { data: vehicles }, { data: trips }] =
+  const [{ data: bills }, { data: vendors }, { data: vehicles }, { data: trips }, { data: me }] =
     await Promise.all([
       supabase.from("supplier_bills")
         .select("*, vendors(name, code), vehicles(code, plate)")
@@ -36,7 +38,11 @@ export default async function BillsPage({
       supabase.from("vehicles").select("id, code, plate").is("deleted_at", null).order("code"),
       supabase.from("trips").select("id, trip_no, origin, destination").is("deleted_at", null)
         .order("planned_for", { ascending: false }).limit(60),
+      user
+        ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
+  const canPay = canWriteBooks(me?.role);
 
   const all = bills ?? [];
   const counts = {
@@ -89,9 +95,11 @@ export default async function BillsPage({
         action={
           <>
             <ExportButton rows={csv} filename="supplier-bills" />
+            {canPay ? (
             <ActionFormButton table="bill_payments" label="Pay a bill" size="md"
               title="Record a payment to a supplier" fields={payFields}
               defaults={{ paid_on: today(), method: "bank" }} />
+            ) : null}
             <CreateButton table="supplier_bills" label="New bill" fields={fields}
               defaults={{ bill_date: today(), status: "pending", tax_rate: 5 }} />
           </>

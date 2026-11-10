@@ -18,8 +18,8 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   LayoutDashboard, Route, Truck, Users, Building2, Receipt, Fuel,
   FileText, ShieldCheck, Scale, ScrollText, Wrench, Store, Gavel,
-  FolderOpen, BarChart3, Settings2, FileSignature, TrendingUp,
-  ClipboardList, FileInput, Coins, BookOpen, BookText, Landmark,
+  FolderOpen, BarChart3, Settings2, FileSignature, TrendingUp, Briefcase,
+  ClipboardList, FileInput, Coins, BookOpen, BookText, Landmark, Warehouse, Package, Wallet, CalendarDays,
   Sparkles, ChevronDown, Star, RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -35,10 +35,11 @@ const ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidt
   dashboard: LayoutDashboard, sparkles: Sparkles, route: Route, truck: Truck,
   users: Users, building: Building2, receipt: Receipt, fuel: Fuel, file: FileText,
   shield: ShieldCheck, scale: Scale, scroll: ScrollText, wrench: Wrench,
-  store: Store, gavel: Gavel, folder: FolderOpen, chart: BarChart3,
+  store: Store, gavel: Gavel, folder: FolderOpen, briefcase: Briefcase, chart: BarChart3,
   settings: Settings2, signature: FileSignature, trending: TrendingUp,
   clipboard: ClipboardList, fileinput: FileInput, coins: Coins, book: BookOpen,
-  booktext: BookText, landmark: Landmark,
+  booktext: BookText, landmark: Landmark, warehouse: Warehouse, package: Package,
+  wallet: Wallet, calendar: CalendarDays,
 };
 
 type Ctx = {
@@ -58,14 +59,21 @@ const isActive = (href: string, pathname: string) =>
 export function Nav({
   counts,
   saved,
+  allowedHrefs = null,
 }: {
   counts: Record<string, number>;
   /** This person's stored layout, read on the server so the sidebar arrives
    *  already in their order rather than rearranging itself after paint. */
   saved: unknown;
+  /** When set, only these catalogue hrefs are shown. `null` is the full menu. */
+  allowedHrefs?: string[] | null;
 }) {
   const pathname = usePathname();
-  const [nav, setNav] = React.useState<ResolvedNav>(() => resolveNav(saved));
+  const allowed = React.useMemo(
+    () => (allowedHrefs ? new Set(allowedHrefs) : null),
+    [allowedHrefs],
+  );
+  const [nav, setNav] = React.useState<ResolvedNav>(() => resolveNav(saved, allowed));
   const [dragging, setDragging] = React.useState<NavItem | null>(null);
 
   const favourites = React.useMemo(
@@ -236,7 +244,7 @@ export function Nav({
 
   async function reset() {
     await resetNavLayout();
-    setNav(resolveNav(null));
+    setNav(resolveNav(null, allowed));
   }
 
   const ctx: Ctx = { counts, pathname, favourites, toggleFavourite };
@@ -246,7 +254,7 @@ export function Nav({
       <nav className="flex flex-col gap-3 px-3 py-4 font-nav" aria-label="Sections">
         {/* Always here, always first, never dragged. */}
         <ul className="flex flex-col gap-0.5">
-          {PINNED.map((item) => (
+          {PINNED.filter((item) => !allowed || allowed.has(item.href)).map((item) => (
             <li key={item.href}>
               <Row item={item} />
             </li>

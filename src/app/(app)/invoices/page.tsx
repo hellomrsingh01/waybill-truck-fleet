@@ -8,6 +8,7 @@ import { paymentFields } from "@/lib/forms";
 import { toOptions } from "@/lib/opts";
 import { today } from "@/lib/options";
 import { money, money2, shortDate, num } from "@/lib/format";
+import { canWriteBooks } from "@/lib/roles";
 import { SendInvoiceButton } from "./send";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +17,16 @@ const BUCKETS = ["current", "1-30", "31-60", "61-90", "90+"] as const;
 
 export default async function InvoicesPage() {
   const supabase = await createClient();
-  const [{ data: aging }, { data: invoices }] = await Promise.all([
+  const { data: { user } } = await supabase.auth.getUser();
+  const [{ data: aging }, { data: invoices }, { data: me }] = await Promise.all([
     supabase.from("receivables_aging").select("*").order("days_overdue", { ascending: false }),
     supabase.from("invoices").select("*, customers(name)").is("deleted_at", null)
       .order("issued_on", { ascending: false }).limit(80),
+    user
+      ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const canPay = canWriteBooks(me?.role);
 
   const open = (aging ?? []).filter((a) => Number(a.outstanding) > 0);
   const overdue = open.filter((a) => Number(a.days_overdue) > 0);
@@ -55,10 +61,12 @@ export default async function InvoicesPage() {
         action={
           <>
             <ExportButton rows={csv} filename="invoices" />
+            {canPay ? (
             <ActionFormButton table="payments" label="Record payment" size="md" variant="primary"
               title="Record a payment"
               description="Settling an invoice in a closed month is refused — post it to the current month instead."
               fields={payFields} defaults={{ received_on: today(), method: "bank" }} />
+            ) : null}
           </>
         }
       />

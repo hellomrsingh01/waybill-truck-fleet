@@ -6,6 +6,7 @@ import { EntityForm, type Field, type FormValues } from "./entity-form";
 import { RowActions, VoidDialog, type RowAction } from "./row-actions";
 import { Button } from "./primitives";
 import { saveRecord, voidRecord, type CrudTable } from "@/lib/crud";
+import { submitTripChange } from "@/app/(app)/trips/actions";
 
 /** "New …" button plus the form behind it. */
 export function CreateButton({
@@ -16,7 +17,11 @@ export function CreateButton({
   fields,
   defaults,
   size = "md",
+  submitLabel,
+  wide = true,
   afterSave,
+  icon,
+  look,
 }: {
   table: CrudTable;
   label: string;
@@ -25,9 +30,13 @@ export function CreateButton({
   fields: Field[];
   defaults?: FormValues;
   size?: "sm" | "md";
+  submitLabel?: string;
+  wide?: boolean;
   /** Runs with the new record's id — see EntityForm. Used by trips to upload
    *  paperwork once there is a trip to hang it on. */
   afterSave?: (id: string, files: File[]) => Promise<string | void>;
+  icon?: React.ReactNode;
+  look?: "default" | "plain";
 }) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -43,8 +52,12 @@ export function CreateButton({
         description={description}
         fields={fields}
         initial={defaults}
+        submitLabel={submitLabel}
+        wide={wide}
         action={(values) => saveRecord(table, values)}
         afterSave={afterSave}
+        icon={icon}
+        look={look}
       />
     </>
   );
@@ -61,6 +74,10 @@ export function RowMenu({
   voidLabel,
   extra,
   canVoid = true,
+  propose = false,
+  wide = true,
+  icon,
+  look,
 }: {
   table: CrudTable;
   id: string;
@@ -71,6 +88,11 @@ export function RowMenu({
   voidLabel?: string;
   extra?: RowAction[];
   canVoid?: boolean;
+  /** Driver edit of a live trip: store a proposal instead of writing the row. */
+  propose?: boolean;
+  wide?: boolean;
+  icon?: React.ReactNode;
+  look?: "default" | "plain";
 }) {
   const [editing, setEditing] = React.useState(false);
   const [voiding, setVoiding] = React.useState(false);
@@ -89,7 +111,10 @@ export function RowMenu({
         title={editTitle ?? `Edit ${subject}`}
         fields={fields}
         initial={initial}
-        action={(values) => saveRecord(table, values, id)}
+        wide={wide}
+        icon={icon}
+        look={look}
+        action={(values) => (propose ? submitTripChange(id, values) : saveRecord(table, values, id))}
       />
       {canVoid ? (
         <VoidDialog

@@ -120,6 +120,24 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+select,
+summary,
+input[type="checkbox"],
+input[type="radio"],
+input[type="date"],
+input[type="file"],
+label:has(button, select, input[type="checkbox"], input[type="radio"], input[type="date"], input[type="file"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* Figures line up in columns everywhere they appear */
 .tnum { font-variant-numeric: tabular-nums; }
 
