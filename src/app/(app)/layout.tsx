@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Nav } from "@/components/shell/nav";
 import { Topbar } from "@/components/shell/topbar";
-import { canAccessPath, hidesMoney, isMechanic, navHrefsFor } from "@/lib/roles";
+import { canAccessPath, hidesMoney, isMechanic, navHrefsForRoleAndPlan } from "@/lib/roles";
 
 export default async function AppLayout({
   children,
@@ -24,7 +24,7 @@ export default async function AppLayout({
 
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("name, slug")
+    .select("name, slug, plan")
     .single();
 
   // This person's sidebar, read here so it arrives in their order rather than
@@ -52,7 +52,7 @@ export default async function AppLayout({
     supabase.from("expenses").select("id", { count: "exact", head: true })
       .eq("status", "submitted").is("deleted_at", null),
     expiringDocsQuery,
-    moneyHidden || !canAccessPath(profile?.role, "/partners")
+    moneyHidden || !canAccessPath(profile?.role, "/partners", tenant?.plan)
       ? Promise.resolve({ count: 0 })
       : supabase.from("entry_disputes").select("id", { count: "exact", head: true })
           .eq("status", "open"),
@@ -113,7 +113,7 @@ export default async function AppLayout({
         <Nav
           counts={counts}
           saved={navPrefs?.layout ?? null}
-          allowedHrefs={navHrefsFor(profile?.role)}
+          allowedHrefs={navHrefsForRoleAndPlan(profile?.role, tenant?.plan)}
         />
 
         <div className="mt-auto px-5 py-4">

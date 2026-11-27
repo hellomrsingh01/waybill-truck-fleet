@@ -1,3 +1,17 @@
+import { ALL_ITEMS } from "@/lib/nav";
+import { planDeniedHrefs, planAllowsPath } from "@/lib/plans";
+
+export const USER_ROLES = [
+  "owner",
+  "partner",
+  "operations",
+  "accountant",
+  "mechanic",
+  "driver",
+] as const;
+
+export type UserRole = (typeof USER_ROLES)[number];
+
 /** Office roles that may set a rate and approve a driver's trip or edit. */
 export function isOffice(role: string | null | undefined) {
   return role === "owner" || role === "partner" || role === "operations";
@@ -163,11 +177,32 @@ export function navHrefsFor(role: string | null | undefined): string[] | null {
   return null;
 }
 
+/**
+ * Role nav intersected with the tenant's plan. When the plan denies nothing
+ * and the role is unrestricted, returns `null` (full catalogue). Otherwise an
+ * explicit allow-list so the sidebar and middleware agree.
+ */
+export function navHrefsForRoleAndPlan(
+  role: string | null | undefined,
+  plan: string | null | undefined,
+): string[] | null {
+  const denied = planDeniedHrefs(plan);
+  const roleHrefs = navHrefsFor(role);
+  if (denied.length === 0) return roleHrefs;
+  const base = roleHrefs ?? ALL_ITEMS.map((i) => i.href);
+  return base.filter((href) => !denied.includes(href));
+}
+
 /** Direct URL access, including nested trip pages and the `/dashboard` alias. */
-export function canAccessPath(role: string | null | undefined, pathname: string) {
+export function canAccessPath(
+  role: string | null | undefined,
+  pathname: string,
+  plan?: string | null,
+) {
+  if (pathname === "/dashboard") return planAllowsPath(plan, "/");
+  if (plan !== undefined && !planAllowsPath(plan, pathname)) return false;
   const allowed = navHrefsFor(role);
   if (!allowed) return true;
-  if (pathname === "/dashboard") return true;
   if (isAccountant(role) && pathname === "/quotations/new") return false;
   if (allowed.includes(pathname)) return true;
   for (const href of allowed) {

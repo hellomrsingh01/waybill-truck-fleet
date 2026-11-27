@@ -25,7 +25,7 @@ export default async function SettingsPage() {
     { icon: Receipt, label: `${tenant.tax_label} rate`, value: pct(Number(tenant.tax_rate)) },
     { icon: Receipt, label: "Receipt required above", value: money(tenant.receipt_threshold) },
     { icon: Clock, label: "Default free waiting hours", value: `${num(tenant.detention_free_hours, 1)} h` },
-    { icon: Users, label: "Vehicle limit on this plan", value: num(tenant.vehicle_limit) },
+    { icon: Users, label: "Vehicle limit (set by plan)", value: num(tenant.vehicle_limit) },
   ];
 
   return (
@@ -44,7 +44,6 @@ export default async function SettingsPage() {
               base_currency: tenant.base_currency,
               receipt_threshold: tenant.receipt_threshold,
               detention_free_hours: tenant.detention_free_hours,
-              vehicle_limit: tenant.vehicle_limit,
             }}
           />
         }

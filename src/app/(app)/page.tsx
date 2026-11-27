@@ -15,6 +15,7 @@ import { MarginChart, type Point } from "@/components/charts/margin-chart";
 import { money, num, shortDate, fullDate, relative, pct, isoDate, monthStart, daysAgo } from "@/lib/format";
 import { Button } from "@/components/ui/primitives";
 import { canAccessPath, canCreateTrip, canWriteOps, hidesMoney, isAccountant, isDriver, isMechanic } from "@/lib/roles";
+import { planHasFeature } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,7 @@ export default async function Dashboard({
     { data: dayTrips },
     { data: plannedDates },
     { data: me },
+    { data: tenant },
   ] = await Promise.all([
     supabase.rpc("dashboard_summary", { p_from: from, p_to: to }),
     supabase
@@ -146,15 +148,18 @@ export default async function Dashboard({
     user
       ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase.from("tenants").select("plan").maybeSingle(),
   ]);
 
   const s = (summary ?? {}) as Record<string, number>;
+  const plan = tenant?.plan;
   const driver = isDriver(me?.role);
   const mechanic = isMechanic(me?.role);
   const accountant = isAccountant(me?.role);
   const officeDash = !driver && !mechanic;
   const showRate = !hidesMoney(me?.role);
   const canWrite = canWriteOps(me?.role);
+  const showAssistant = planHasFeature(plan, "assistant");
   const papers = (expiring ?? []).filter((d) => !mechanic || d.owner_kind === "vehicle");
   const pipelineValue = (pipeline ?? []).reduce((a, q) => a + Number(q.total ?? 0), 0);
   const costsThisMonth = (monthCosts ?? []).reduce((a, e) => a + Number(e.base_amount ?? 0), 0);
@@ -232,11 +237,13 @@ export default async function Dashboard({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {showAssistant ? (
           <Link href="/assistant">
             <Button variant="secondary">
               <Sparkles className="size-3.5" /> Ask
             </Button>
           </Link>
+          ) : null}
           {officeDash && canWrite ? (
           <Link href="/quotations">
             <Button variant="secondary">
@@ -507,7 +514,7 @@ export default async function Dashboard({
                   tone: "warn" as const,
                   money: true,
                 },
-              ].filter((row) => canAccessPath(me?.role, row.href)).map((row) => (
+              ].filter((row) => canAccessPath(me?.role, row.href, plan)).map((row) => (
                 <li key={row.label + row.href}>
                   <Link
                     href={row.href}

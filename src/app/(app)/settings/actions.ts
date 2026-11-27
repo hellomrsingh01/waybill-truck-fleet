@@ -40,7 +40,6 @@ export async function updateTenant(values: Record<string, unknown>): Promise<Act
         timezone: String(values.timezone ?? "Asia/Dubai"),
         receipt_threshold: num(values.receipt_threshold) ?? 0,
         detention_free_hours: num(values.detention_free_hours) ?? 0,
-        vehicle_limit: num(values.vehicle_limit) ?? 5,
       })
       .eq("id", profile.tenant_id);
     if (error) throw error;

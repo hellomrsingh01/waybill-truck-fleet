@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { withPlatformAdmin } from "@/lib/supabase/admin";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
+import { PLANS, isTenantPlan } from "@/lib/plans";
+import { USER_ROLES, type UserRole } from "@/lib/roles";
 
 export type ProvisionInput = {
   slug: string;
@@ -143,6 +145,93 @@ export async function resendOwnerInvite(
 
     revalidatePath("/admin");
     return ok(undefined, `Invitation sent to ${email.trim()}`);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function updateTenantPlan(
+  tenantId: string,
+  plan: string,
+  vehicleLimit: string,
+  reason: string,
+): Promise<ActionResult> {
+  try {
+    const { admin, db } = await withPlatformAdmin();
+    if (!isTenantPlan(plan) || !PLANS.includes(plan)) {
+      return fail("Unknown plan");
+    }
+    const limit = Number(vehicleLimit);
+    if (!Number.isFinite(limit) || limit < 1) {
+      return fail("Vehicle limit must be at least 1");
+    }
+    const { error } = await db.rpc("update_tenant_plan", {
+      p_tenant: tenantId,
+      p_plan: plan,
+      p_vehicle_limit: limit,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+      p_reason: reason.trim() || undefined,
+    });
+    if (error) throw error;
+    revalidatePath("/admin");
+    revalidatePath(`/admin/tenants/${tenantId}`);
+    return ok(undefined, `Plan set to ${plan} (${limit} vehicles)`);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setTenantUserRole(
+  tenantId: string,
+  profileId: string,
+  role: string,
+): Promise<ActionResult> {
+  try {
+    const { admin, db } = await withPlatformAdmin();
+    if (!(USER_ROLES as readonly string[]).includes(role)) {
+      return fail("Unknown role");
+    }
+    const { error } = await db.rpc("set_tenant_user_role", {
+      p_tenant: tenantId,
+      p_profile: profileId,
+      p_role: role as UserRole,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+    });
+    if (error) throw error;
+    revalidatePath(`/admin/tenants/${tenantId}`);
+    revalidatePath("/admin");
+    return ok(undefined, `Role updated to ${role}`);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Soft-cancel: records stay, people cannot sign in, subdomain is freed so the
+ * same trading name can be provisioned again. Reactivate is not enough after
+ * cancel — provision a new company (or restore status + slug manually).
+ */
+export async function cancelTenant(
+  tenantId: string,
+  reason: string,
+): Promise<ActionResult> {
+  try {
+    const { admin, db } = await withPlatformAdmin();
+    if (reason.trim().length < 4) {
+      return fail("Give a reason — it goes into the tenant's own audit trail.");
+    }
+    const { error } = await db.rpc("cancel_tenant", {
+      p_tenant: tenantId,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+      p_reason: reason.trim(),
+    });
+    if (error) throw error;
+    revalidatePath("/admin");
+    revalidatePath(`/admin/tenants/${tenantId}`);
+    return ok(undefined, "Company cancelled — records kept, subdomain released");
   } catch (e) {
     return fail(e);
   }

@@ -56,7 +56,7 @@ should not share a credential with a sales demo:
 
 | Account | Password | What it can do |
 | --- | --- | --- |
-| `admin@waybill.app` | **`waybill-admin`** | Provision companies, suspend them, invite owners |
+| `admin@waybill.app` | **`waybill-admin`** | Provision companies, change plans/roles, suspend or soft-cancel, invite owners |
 
 This account is a member of **no tenant**. A super admin is not a role inside a
 company, because a role inside a company is scoped to that company by
@@ -92,9 +92,10 @@ fleet reports, company settings and the audit trail.
 
 **Platform** (`/admin`) — the operator console: provision a company and its
 chart of accounts, expense categories and country defaults in one step, invite
-its first owner, suspend and reactivate. Country templates cover the UAE, Saudi
-Arabia, Oman, India and Pakistan — currency, tax label and rate, timezone, free
-waiting hours, and the document types that country actually uses.
+its first owner, change plan and vehicle limits, change user roles, suspend /
+reactivate, or soft-cancel (records kept, subdomain freed). Plans gate modules
+(partner ledger, AI assistant, payroll, financial reports, etc.). Country
+templates cover the UAE, Saudi Arabia, Oman, India and Pakistan.
 
 Everything is editable. Twenty-one record types have create, edit and void:
 vehicles, drivers, customers, rate cards, customer sites, trips, expenses, fuel
@@ -162,13 +163,32 @@ by design, and the page says so on itself:
   suspension, support access. A platform operator who could move around inside
   a customer's books unseen would undermine the promise the partner ledger
   makes.
-- **It cannot delete anything.** Companies are suspended, never removed.
+- **It cannot hard-delete a company.** Soft-cancel keeps every record and
+  releases the subdomain; suspend pauses sign-in without releasing it.
 - **It cannot weaken tenant isolation.** It reaches the database on a separate
   path; row level security on the customer app is untouched by it, and the
   isolation suite asserts that a tenant user cannot even read the list of
   operators.
 - **It cannot set or see a customer's password.** Owners are invited by email
   and choose their own.
+
+### Owner invite email (Gmail / Google Workspace SMTP)
+
+Invites use Supabase Auth (`inviteUserByEmail`), not a custom mailer in the
+Next app. Point the hosted project's Auth SMTP at Gmail:
+
+1. Google account → turn on 2-Step Verification → create an **App password**.
+2. Supabase Dashboard → **Authentication** → **Emails** / **SMTP settings**:
+   - Host `smtp.gmail.com`, port `465` (SSL) or `587` (STARTTLS)
+   - User: your full Gmail / Workspace address
+   - Password: the app password (not your normal login)
+   - Sender name e.g. `Waybill`, sender email = that address
+3. Save, then provision or **Invite owner** from `/admin` and confirm the mail
+   arrives.
+
+Personal Gmail is fine for demos (daily send caps apply). Google Workspace is
+paid but better for a real `@yourcompany.com` from-address. For high volume,
+switch Auth SMTP to Resend / SendGrid later — no app code change.
 
 ### An assistant that does not make things up
 

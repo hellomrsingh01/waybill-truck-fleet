@@ -6,9 +6,11 @@ import { getPlatformAdmin, withPlatformAdmin } from "@/lib/supabase/admin";
 import { Card, CardHeader, Table, Th, Td, Tr, Badge, Empty } from "@/components/ui/primitives";
 import { StatTile, Reveal } from "@/components/ui/stat";
 import { money, num, relative, fullDate } from "@/lib/format";
+import Link from "next/link";
 import { ProvisionButton, StatusButton, InviteButton } from "./provision";
 import { SignOutButton } from "./sign-out";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { Button } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
 
@@ -141,8 +143,13 @@ export default async function PlatformConsole() {
                       </Td>
                       <Td align="right">
                         <span className="flex justify-end gap-1.5">
+                          <Link href={`/admin/tenants/${t.id}`}>
+                            <Button size="sm" variant="secondary">Manage</Button>
+                          </Link>
                           {Number(t.users) === 0 ? <InviteButton tenantId={t.id!} /> : null}
-                          <StatusButton tenantId={t.id!} name={t.name!} status={t.status ?? "active"} />
+                          {t.status !== "cancelled" ? (
+                            <StatusButton tenantId={t.id!} name={t.name!} status={t.status ?? "active"} />
+                          ) : null}
                         </span>
                       </Td>
                     </Tr>
@@ -161,7 +168,7 @@ export default async function PlatformConsole() {
             <ul className="flex flex-col gap-2.5 px-5 py-4 text-[0.88rem] text-[var(--text-soft)]">
               {[
                 "Act inside a company invisibly — every action here appears in that company's own audit trail, under your name.",
-                "Delete anything. Companies are suspended, never removed; their records stay intact.",
+                "Hard-delete a company. Cancel keeps every record and frees the subdomain; suspend pauses sign-in without releasing it.",
                 "Weaken tenant isolation. This console reaches the database through a separate path; row level security on the customer app is untouched by it.",
                 "Set or see a customer's password. Owners are invited by email and choose their own.",
               ].map((line) => (

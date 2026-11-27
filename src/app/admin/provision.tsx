@@ -7,6 +7,7 @@ import { Plus, Loader2, Ban, Play, Send } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/primitives";
 import { provisionTenant, setTenantStatus, resendOwnerInvite } from "./actions";
+import { PLANS, PLAN_ENTITLEMENTS, defaultVehicleLimit } from "@/lib/plans";
 
 const INPUT =
   "h-9 w-full rounded-md border bg-[var(--surface)] px-2.5 text-[0.875rem] outline-none transition-colors focus:border-brand-400";
@@ -36,7 +37,8 @@ export function ProvisionButton({
   const [error, setError] = React.useState<string | null>(null);
   const [f, setF] = React.useState({
     name: "", legal_name: "", slug: "", country: "AE",
-    admin_name: "", admin_email: "", plan: "trial", vehicle_limit: "5",
+    admin_name: "", admin_email: "", plan: "trial",
+    vehicle_limit: String(defaultVehicleLimit("trial")),
   });
 
   const [wasOpen, setWasOpen] = React.useState(open);
@@ -44,7 +46,8 @@ export function ProvisionButton({
     setWasOpen(open);
     if (open) {
       setF({ name: "", legal_name: "", slug: "", country: "AE",
-             admin_name: "", admin_email: "", plan: "trial", vehicle_limit: "5" });
+             admin_name: "", admin_email: "", plan: "trial",
+             vehicle_limit: String(defaultVehicleLimit("trial")) });
       setError(null);
     }
   }
@@ -151,16 +154,25 @@ export function ProvisionButton({
           <fieldset>
             <legend className="eyebrow mb-2.5 w-full border-b pb-1.5">Plan</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Plan">
+              <Field label="Plan" hint="Each plan unlocks a different set of modules — see Manage after create.">
                 <select id="p-plan" value={f.plan}
-                  onChange={(e) => setF((s) => ({ ...s, plan: e.target.value }))}
+                  onChange={(e) => {
+                    const plan = e.target.value;
+                    setF((s) => ({
+                      ...s,
+                      plan,
+                      vehicle_limit: String(defaultVehicleLimit(plan)),
+                    }));
+                  }}
                   className={INPUT}>
-                  {["trial", "starter", "growth", "fleet", "enterprise"].map((p) => (
-                    <option key={p} value={p}>{p}</option>
+                  {PLANS.map((p) => (
+                    <option key={p} value={p}>
+                      {PLAN_ENTITLEMENTS[p].label}
+                    </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Vehicle limit" hint="Drivers and office users are always unlimited.">
+              <Field label="Vehicle limit" hint="Drivers and office users are always unlimited. Defaults from the plan.">
                 <input id="p-limit" type="number" min={1} value={f.vehicle_limit}
                   onChange={(e) => setF((s) => ({ ...s, vehicle_limit: e.target.value }))}
                   className={INPUT} />

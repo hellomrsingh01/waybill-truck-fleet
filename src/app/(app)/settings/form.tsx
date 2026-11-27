@@ -27,7 +27,6 @@ const FIELDS: Field[] = [
     name: "detention_free_hours", label: "Default free waiting hours", type: "number", step: "0.5",
     section: "Controls", hint: "Used when a customer has no figure of their own",
   },
-  { name: "vehicle_limit", label: "Vehicle limit", type: "number", section: "Controls" },
 ];
 
 export function SettingsButton({ initial }: { initial: FormValues }) {

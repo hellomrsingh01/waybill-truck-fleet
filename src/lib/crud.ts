@@ -428,6 +428,20 @@ export async function saveRecord(
       return fail("You can view this, but you cannot change it");
     }
 
+    if (table === "vehicles" && !id) {
+      const [{ count }, { data: tenant }] = await Promise.all([
+        supabase
+          .from("vehicles")
+          .select("id", { count: "exact", head: true })
+          .is("deleted_at", null),
+        supabase.from("tenants").select("vehicle_limit").eq("id", me.tenant_id).maybeSingle(),
+      ]);
+      const limit = Number(tenant?.vehicle_limit ?? 0);
+      if (limit > 0 && (count ?? 0) >= limit) {
+        return fail(`Vehicle limit reached (${limit}). Ask the platform operator to raise the plan.`);
+      }
+    }
+
     if (table === "trips") {
       if (me.role === "accountant" || me.role === "mechanic") {
         return fail("You cannot change a trip");

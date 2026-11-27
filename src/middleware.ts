@@ -47,6 +47,7 @@ export async function middleware(request: NextRequest) {
   // reaches the server. Bouncing this route to /login would throw that token
   // away before the browser could exchange it, so it is always let through.
   const isPasswordReset = pathname === "/reset-password";
+  const isAccountClosed = pathname === "/account-closed";
 
   if (!user) {
     if (isAdminLogin || isTenantLogin || isPasswordReset) return response;
@@ -67,10 +68,37 @@ export async function middleware(request: NextRequest) {
   if (!isAdminArea && !isPasswordReset) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, tenant_id")
       .eq("id", user.id)
       .maybeSingle();
-    if (!canAccessPath(profile?.role, pathname)) {
+
+    const { data: tenant } = profile?.tenant_id
+      ? await supabase
+          .from("tenants")
+          .select("status, plan")
+          .eq("id", profile.tenant_id)
+          .maybeSingle()
+      : { data: null };
+
+    if (tenant && tenant.status !== "active") {
+      if (!isAccountClosed) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/account-closed";
+        url.search = "";
+        url.searchParams.set("status", tenant.status ?? "suspended");
+        return NextResponse.redirect(url);
+      }
+      return response;
+    }
+
+    if (isAccountClosed) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+
+    if (!canAccessPath(profile?.role, pathname, tenant?.plan)) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
       url.search = "";

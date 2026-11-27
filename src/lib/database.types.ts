@@ -2859,6 +2859,9 @@ isOneToOne: false
               "amount": number,"code": string,"name": string,"type": Database["public"]['Enums']["account_type"]
             }[]
                            },
+"cancel_tenant":
+{ Args: { "p_actor": string,"p_actor_name": string,"p_reason": string,"p_tenant": string }; Returns: undefined
+                           },
 "check_tenant_isolation":
 { Args: Record<PropertyKey, never>; Returns: {
               "problem": string,"table_name": string
@@ -2934,6 +2937,9 @@ isOneToOne: false
 "set_tenant_status":
 { Args: { "p_actor": string,"p_actor_name": string,"p_reason": string,"p_status": Database["public"]['Enums']["tenant_status"],"p_tenant": string }; Returns: undefined
                            },
+"set_tenant_user_role":
+{ Args: { "p_actor": string,"p_actor_name": string,"p_profile": string,"p_role": Database["public"]['Enums']["user_role"],"p_tenant": string }; Returns: undefined
+                           },
 "submit_period_for_approval":
 { Args: { "p_month": number,"p_tenant": string,"p_year": number }; Returns: {
               "closed_at": string | null,
@@ -2965,6 +2971,9 @@ isOneToOne: false
 { Args: { "p_as_of"?: string }; Returns: {
               "balance": number,"code": string,"credit": number,"debit": number,"name": string,"side": Database["public"]['Enums']["normal_side"],"type": Database["public"]['Enums']["account_type"]
             }[]
+                           },
+"update_tenant_plan":
+{ Args: { "p_actor": string,"p_actor_name": string,"p_plan": Database["public"]['Enums']["tenant_plan"],"p_reason"?: string,"p_tenant": string,"p_vehicle_limit": number }; Returns: undefined
                            },
 "trip_next_state":
 { Args: { "p_from": Database["public"]['Enums']["trip_state"] }; Returns: Database["public"]['Enums']["trip_state"]
