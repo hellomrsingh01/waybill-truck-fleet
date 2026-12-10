@@ -1,0 +1,10 @@
+# Belt and braces for CLI deploys: the build must take its configuration from
+# the Vercel project's own environment variables, never from a file that points
+# at a Supabase running on somebody's laptop.
+.env
+.env.*
+!.env.example
+
+supabase/.temp/
+node_modules
+.next
