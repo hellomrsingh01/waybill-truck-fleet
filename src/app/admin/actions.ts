@@ -5,6 +5,7 @@ import { withPlatformAdmin } from "@/lib/supabase/admin";
 import { ok, fail, type ActionResult } from "@/lib/action-result";
 import { PLANS, isTenantPlan } from "@/lib/plans";
 import { USER_ROLES, type UserRole } from "@/lib/roles";
+import { MIN_OWNER_PASSWORD } from "./limits";
 
 export type ProvisionInput = {
   slug: string;
@@ -13,9 +14,14 @@ export type ProvisionInput = {
   country: string;
   admin_name: string;
   admin_email: string;
+  /** How the owner gets in: an emailed invitation they complete themselves,
+   *  or a password the operator sets on the call. */
+  owner_mode: "invite" | "password";
+  admin_password?: string;
   plan: string;
   vehicle_limit: string;
 };
+
 
 /**
  * Put a new haulage company on the platform.
@@ -49,33 +55,85 @@ export async function provisionTenant(
     });
     if (error) throw error;
 
-    // Invite the first owner. They set their own password from the email —
-    // the platform operator never handles a customer's credentials.
-    const { data: invited, error: inviteErr } = await db.auth.admin.inviteUserByEmail(
-      input.admin_email.trim(),
-      { data: { full_name: input.admin_name.trim() } },
-    );
+    /* Get the first owner an account, one of two ways.
+     *
+     * Inviting is the better default: the operator never learns the customer's
+     * password. Setting one is for the sales call where the owner is in the
+     * room and an email round-trip would stall the handover — so the account
+     * is flagged `must_change_password`, and the app holds them at the change
+     * screen until they pick their own. Without that flag this feature would
+     * leave the operator holding a live customer credential indefinitely. */
+    const email = input.admin_email.trim();
+    const fullName = input.admin_name.trim();
+    const settingPassword = input.owner_mode === "password";
 
-    if (inviteErr || !invited?.user) {
-      // The company exists; only the invite failed. Say which, rather than
-      // leaving the operator guessing whether to retry the whole thing.
-      return ok(
-        { id: tenantId as string, slug },
-        `${input.name} created. The owner invite could not be sent (${inviteErr?.message ?? "unknown error"}) — resend it from the tenant row.`,
+    let ownerId: string;
+
+    if (settingPassword) {
+      const pw = input.admin_password ?? "";
+      if (pw.length < MIN_OWNER_PASSWORD) {
+        return ok(
+          { id: tenantId as string, slug },
+          `${input.name} created, but no owner account — the password was shorter than ${MIN_OWNER_PASSWORD} characters. Add the owner from the tenant row.`,
+        );
+      }
+      const { data: created, error: createErr } = await db.auth.admin.createUser({
+        email,
+        password: pw,
+        email_confirm: true, // no inbox round-trip; that is the point here
+        user_metadata: { full_name: fullName, must_change_password: true },
+      });
+      if (createErr || !created?.user) {
+        return ok(
+          { id: tenantId as string, slug },
+          `${input.name} created. The owner account could not be made (${createErr?.message ?? "unknown error"}) — add them from the tenant row.`,
+        );
+      }
+      ownerId = created.user.id;
+    } else {
+      const { data: invited, error: inviteErr } = await db.auth.admin.inviteUserByEmail(
+        email,
+        { data: { full_name: fullName } },
       );
+      if (inviteErr || !invited?.user) {
+        // The company exists; only the invite failed. Say which, rather than
+        // leaving the operator guessing whether to retry the whole thing.
+        return ok(
+          { id: tenantId as string, slug },
+          `${input.name} created. The owner invite could not be sent (${inviteErr?.message ?? "unknown error"}) — resend it from the tenant row.`,
+        );
+      }
+      ownerId = invited.user.id;
     }
 
     const { error: profileErr } = await db.from("profiles").insert({
-      id: invited.user.id,
+      id: ownerId,
       tenant_id: tenantId as string,
-      full_name: input.admin_name.trim(),
-      email: input.admin_email.trim(),
+      full_name: fullName,
+      email,
       role: "owner",
     });
     if (profileErr) throw profileErr;
 
+    /* The audit line records *that* a password was set, never the password.
+     * provision_tenant has already opened the trail; this adds how the owner
+     * was let in, which is the part an auditor would ask about. */
+    await db.rpc("log_platform_access", {
+      p_tenant: tenantId as string,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+      p_what: settingPassword
+        ? `Owner ${email} created with a password set by the operator — must change it at first sign-in`
+        : `Owner invitation sent to ${email}`,
+    });
+
     revalidatePath("/admin");
-    return ok({ id: tenantId as string, slug }, `${input.name} is live at ${slug}`);
+    return ok(
+      { id: tenantId as string, slug },
+      settingPassword
+        ? `${input.name} is live at ${slug}. ${fullName} can sign in now and will be asked to change the password.`
+        : `${input.name} is live at ${slug}`,
+    );
   } catch (e) {
     return fail(e);
   }

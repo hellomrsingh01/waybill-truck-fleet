@@ -57,6 +57,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  /* An owner whose password was set for them by the platform operator is held
+     here until they choose their own. Without this the operator would keep a
+     working credential for a customer's account indefinitely, which is the
+     whole reason that option is allowed to exist. */
+  if (user.user_metadata?.must_change_password && !isPasswordReset) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/reset-password";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   // Signed in: keep people off the sign-in pages, each back to its own home.
   if (isTenantLogin) {
     const url = request.nextUrl.clone();

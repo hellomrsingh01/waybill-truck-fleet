@@ -130,8 +130,27 @@ changes, support access. Do not add an operator path that skips this.
 
 `provision_tenant` seeds the chart of accounts, expense categories and country
 defaults in one call. Country presets live in `country_templates`; add a row
-rather than branching in code. Owners are invited by email and set their own
-password — the console never handles a customer credential.
+rather than branching in code.
+
+The first owner gets in one of two ways, chosen per company:
+
+- **Email an invitation** (the default). They set their own password; the
+  operator never sees it.
+- **Set a password now**, for handing an account over on a sales call where an
+  email round-trip would stall things.
+
+The second option is only safe because of the half that enforces it. The
+account is created with `must_change_password: true` in user metadata; the
+middleware holds that user at `/reset-password` for every route until they
+choose their own, and the reset page clears the flag **in the same
+`updateUser` call** that sets the password, so the two cannot fall out of step.
+Remove either piece and the operator is left holding a live customer credential
+indefinitely — which is the thing the invite flow existed to avoid.
+
+The password is never written anywhere but the auth table's hash. The audit
+line records *that* one was set and that a change is required, never the value;
+there is a check in the isolation work asserting no audit row or metadata
+contains it.
 
 The structural guard in `check_tenant_isolation()` exempts platform-level
 tables **by name**. Add to that list only for genuinely platform-level tables;

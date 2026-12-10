@@ -17,6 +17,7 @@ export function ResetShell({ sky }: { sky: React.ReactNode }) {
   const router = useRouter();
   useSky();
   const [phase, setPhase] = React.useState<Phase>("checking");
+  const [forced, setForced] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [confirm, setConfirm] = React.useState("");
   const [reveal, setReveal] = React.useState(false);
@@ -37,6 +38,9 @@ export function ResetShell({ sky }: { sky: React.ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         done = true;
+        // An owner the operator created is sent here by the middleware rather
+        // than by a reset link; the wording should say so.
+        setForced(Boolean(session.user.user_metadata?.must_change_password));
         setPhase("ready");
       } else {
         setTimeout(() => {
@@ -55,7 +59,13 @@ export function ResetShell({ sky }: { sky: React.ReactNode }) {
     if (password !== confirm) return setError("The two passwords do not match.");
 
     setPhase("saving");
-    const { error: err } = await createClient().auth.updateUser({ password });
+    // Clearing the flag in the same call as the password means the two cannot
+    // fall out of step — there is no window where the password is theirs but
+    // the middleware still bounces them back here.
+    const { error: err } = await createClient().auth.updateUser({
+      password,
+      data: { must_change_password: false },
+    });
     if (err) {
       setPhase("ready");
       setError(err.message);
@@ -87,14 +97,20 @@ export function ResetShell({ sky }: { sky: React.ReactNode }) {
           </div>
 
           <h1 className="lg-title" id="rs-title">
-            {phase === "invalid" ? "That link has expired" : "Set a new password"}
+            {phase === "invalid"
+              ? "That link has expired"
+              : forced
+                ? "Choose your password"
+                : "Set a new password"}
           </h1>
           <p className="lg-sub">
             {phase === "checking"
-              ? "Checking your reset link…"
+              ? "One moment…"
               : phase === "invalid"
                 ? "Reset links can only be used once, and they lapse after an hour."
-                : "Choose something you have not used here before."}
+                : forced
+                  ? "Your account was opened with a password set by Waybill. Pick your own now — the old one stops working, and nobody else will know this one."
+                  : "Choose something you have not used here before."}
           </p>
 
           {phase === "invalid" ? (

@@ -3,11 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2, Ban, Play, Send } from "lucide-react";
+import { Plus, Loader2, Ban, Play, Send, Eye, EyeOff, RefreshCw, Mail, KeyRound } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/primitives";
 import { provisionTenant, setTenantStatus, resendOwnerInvite } from "./actions";
 import { PLANS, PLAN_ENTITLEMENTS, defaultVehicleLimit } from "@/lib/plans";
+import { MIN_OWNER_PASSWORD } from "./limits";
 
 const INPUT =
   "h-9 w-full rounded-md border bg-[var(--surface)] px-2.5 text-[0.875rem] outline-none transition-colors focus:border-brand-400";
@@ -24,6 +25,44 @@ function Field({
   );
 }
 
+/** Readable but not guessable: no ambiguous characters, and the entropy comes
+ *  from crypto rather than Math.random. */
+function generatePassword() {
+  const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint32Array(16);
+  crypto.getRandomValues(bytes);
+  const body = Array.from(bytes, (n) => alphabet[n % alphabet.length]).join("");
+  return `${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}-${body.slice(12, 16)}`;
+}
+
+function ModeCard({
+  on, onClick, icon, title, body,
+}: {
+  on: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-md border p-2.5 text-left transition-colors ${
+        on ? "border-brand-400 bg-brand-50 dark:bg-brand-900/30" : "hover:bg-[var(--surface-sunk)]"
+      }`}
+    >
+      <span className="flex items-center gap-1.5 text-[0.82rem] font-medium">
+        {icon} {title}
+      </span>
+      <span className="mt-0.5 block text-[0.72rem] leading-snug text-[var(--text-faint)]">
+        {body}
+      </span>
+    </button>
+  );
+}
+
 export function ProvisionButton({
   countries,
   rootDomain,
@@ -35,9 +74,13 @@ export function ProvisionButton({
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [reveal, setReveal] = React.useState(false);
   const [f, setF] = React.useState({
     name: "", legal_name: "", slug: "", country: "AE",
-    admin_name: "", admin_email: "", plan: "trial",
+    admin_name: "", admin_email: "",
+    owner_mode: "invite" as "invite" | "password",
+    admin_password: "",
+    plan: "trial",
     vehicle_limit: String(defaultVehicleLimit("trial")),
   });
 
@@ -46,8 +89,10 @@ export function ProvisionButton({
     setWasOpen(open);
     if (open) {
       setF({ name: "", legal_name: "", slug: "", country: "AE",
-             admin_name: "", admin_email: "", plan: "trial",
+             admin_name: "", admin_email: "", owner_mode: "invite",
+             admin_password: "", plan: "trial",
              vehicle_limit: String(defaultVehicleLimit("trial")) });
+      setReveal(false);
       setError(null);
     }
   }
@@ -62,6 +107,10 @@ export function ProvisionButton({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (f.owner_mode === "password" && f.admin_password.length < MIN_OWNER_PASSWORD) {
+      setError(`The owner password needs at least ${MIN_OWNER_PASSWORD} characters.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     const res = await provisionTenant(f);
@@ -143,12 +192,69 @@ export function ProvisionButton({
                   onChange={(e) => setF((s) => ({ ...s, admin_name: e.target.value }))}
                   placeholder="Yusuf Haddad" className={INPUT} />
               </Field>
-              <Field label="Email" hint="They set their own password from the invitation — you never handle it.">
+              <Field label="Email">
                 <input id="p-admin-email" type="email" required value={f.admin_email}
                   onChange={(e) => setF((s) => ({ ...s, admin_email: e.target.value }))}
                   placeholder="owner@gulfline.ae" className={INPUT} />
               </Field>
             </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <ModeCard
+                on={f.owner_mode === "invite"}
+                onClick={() => setF((s) => ({ ...s, owner_mode: "invite" }))}
+                icon={<Mail className="size-3.5" />}
+                title="Email an invitation"
+                body="They choose their own password. You never see it."
+              />
+              <ModeCard
+                on={f.owner_mode === "password"}
+                onClick={() => setF((s) => ({ ...s, owner_mode: "password" }))}
+                icon={<KeyRound className="size-3.5" />}
+                title="Set a password now"
+                body="For handing the account over on a call. They must change it at first sign-in."
+              />
+            </div>
+
+            {f.owner_mode === "password" ? (
+              <div className="mt-3">
+                <Field
+                  label="Owner password"
+                  hint={`At least ${MIN_OWNER_PASSWORD} characters. They are held at the change-password screen until they pick their own, so this one stops working the moment they sign in.`}
+                >
+                  <div className="flex gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <input
+                        id="p-admin-password"
+                        type={reveal ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={f.admin_password}
+                        onChange={(e) => setF((s) => ({ ...s, admin_password: e.target.value }))}
+                        className={`${INPUT} pr-9`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setReveal((v) => !v)}
+                        aria-label={reveal ? "Hide password" : "Show password"}
+                        className="absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-[var(--text-faint)] transition-colors hover:text-[var(--text)]"
+                      >
+                        {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                      </button>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setF((s) => ({ ...s, admin_password: generatePassword() }));
+                        setReveal(true);
+                      }}
+                    >
+                      <RefreshCw className="size-3.5" /> Generate
+                    </Button>
+                  </div>
+                </Field>
+              </div>
+            ) : null}
           </fieldset>
 
           <fieldset>
