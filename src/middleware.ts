@@ -1,15 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccessPath } from "@/lib/roles";
+import { tenantSlugFromHost, hostForTenant } from "@/lib/tenant-host";
 
 /**
  * Refreshes the Supabase session on every request and guards the app routes.
  *
- * Tenancy note: in production the tenant is resolved here from the request
- * host — `alfalah.waybill.app` → the tenant whose slug is `alfalah` — and never
- * from a path, query string or body. Locally there is no wildcard DNS, so the
- * host resolves to the single seeded tenant and the database still enforces
- * isolation through row level security either way.
+ * Tenancy note: when the address names a company — `alfalah.waybill.app` —
+ * this checks that the signed-in user actually belongs to it, and sends them
+ * to their own address if not. The host never *grants* anything: row level
+ * security scopes every query by `auth_tenant_id()` from the user's own
+ * profile, so the data was always correct. What this adds is that the address
+ * cannot lie about whose company you are looking at.
+ *
+ * Where no company is named — localhost, a vercel.app deployment, the apex —
+ * the tenant comes from the signed-in user exactly as before.
  */
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -86,10 +91,23 @@ export async function middleware(request: NextRequest) {
     const { data: tenant } = profile?.tenant_id
       ? await supabase
           .from("tenants")
-          .select("status, plan")
+          .select("status, plan, slug")
           .eq("id", profile.tenant_id)
           .maybeSingle()
       : { data: null };
+
+    /* The address names a company. Anyone signed in here must be one of its
+       people; a user from another company is sent to their own address rather
+       than shown this one's chrome around their own data. */
+    const hostSlug = tenantSlugFromHost(
+      request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+    );
+    if (hostSlug && tenant?.slug && hostSlug !== tenant.slug) {
+      const url = request.nextUrl.clone();
+      url.hostname = hostForTenant(tenant.slug);
+      url.port = "";
+      return NextResponse.redirect(url);
+    }
 
     if (tenant && tenant.status !== "active") {
       if (!isAccountClosed) {
