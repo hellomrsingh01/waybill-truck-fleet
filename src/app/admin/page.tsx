@@ -170,7 +170,7 @@ export default async function PlatformConsole() {
                 "Act inside a company invisibly — every action here appears in that company's own audit trail, under your name.",
                 "Hard-delete a company. Cancel keeps every record and frees the subdomain; suspend pauses sign-in without releasing it.",
                 "Weaken tenant isolation. This console reaches the database through a separate path; row level security on the customer app is untouched by it.",
-                "Set or see a customer's password. Owners are invited by email and choose their own.",
+                "Keep a customer's password. An owner can be given a first one to hand over on a call, but they are held at the change-password screen until they pick their own — after which that first password no longer works and nobody here knows the new one.",
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2.5">
                   <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[var(--text-faint)]" />
