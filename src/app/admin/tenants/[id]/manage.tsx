@@ -28,10 +28,17 @@ export function PlanForm({
   const [reason, setReason] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
-  React.useEffect(() => {
+  /* Resync when the server sends a different plan — after `router.refresh()`,
+     or when this form is reused for another tenant. Adjusting state during
+     render is the supported way to react to a changed prop; in an effect it
+     paints one frame showing the previous plan, and trips
+     react-hooks/set-state-in-effect. Same pattern as EntityForm's `wasOpen`. */
+  const [synced, setSynced] = React.useState({ plan, vehicleLimit });
+  if (synced.plan !== plan || synced.vehicleLimit !== vehicleLimit) {
+    setSynced({ plan, vehicleLimit });
     setP(plan);
     setLimit(String(vehicleLimit));
-  }, [plan, vehicleLimit]);
+  }
 
   function onPlanChange(next: string) {
     setP(next);

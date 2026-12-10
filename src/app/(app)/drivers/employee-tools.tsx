@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { Badge, Button } from "@/components/ui/primitives";
 import { saveRecord } from "@/lib/crud";
-import { EntityForm, type Field, type FormValues } from "@/components/ui/entity-form";
+import { EntityForm, type Field } from "@/components/ui/entity-form";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "motion/react";
 
