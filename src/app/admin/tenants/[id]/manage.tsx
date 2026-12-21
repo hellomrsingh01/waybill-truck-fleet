@@ -3,12 +3,19 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, KeyRound, RefreshCw, Eye, EyeOff, Copy, Check } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/primitives";
 import { PLANS, defaultVehicleLimit, PLAN_ENTITLEMENTS } from "@/lib/plans";
 import { USER_ROLES } from "@/lib/roles";
-import { updateTenantPlan, setTenantUserRole, cancelTenant } from "../../actions";
+import {
+  updateTenantPlan,
+  setTenantUserRole,
+  cancelTenant,
+  resetTenantUserPassword,
+} from "../../actions";
+import { MIN_OWNER_PASSWORD } from "../../limits";
+import { generatePassword } from "@/lib/password";
 
 const INPUT =
   "h-9 w-full rounded-md border bg-[var(--surface)] px-2.5 text-[0.875rem] outline-none transition-colors focus:border-brand-400";
@@ -136,6 +143,177 @@ export function RoleEditor({
         <option key={r} value={r}>{r}</option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Set a new password for one person at this company.
+ *
+ * The operator has to be able to read what they just set — they are about to
+ * read it down a phone — so on success the dialog stays open and shows it
+ * once, rather than closing and losing it. It is never stored anywhere but
+ * the auth table's hash, and it stops working the moment the customer picks
+ * their own, which the app forces at their next sign-in.
+ */
+export function PasswordResetButton({
+  tenantId,
+  profileId,
+  name,
+  email,
+}: {
+  tenantId: string;
+  profileId: string;
+  name: string;
+  email: string | null;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [pw, setPw] = React.useState("");
+  const [reveal, setReveal] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [done, setDone] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+
+  // Clear the previous person's value when the dialog opens. Done in render
+  // rather than an effect, as everywhere else in this codebase.
+  const [wasOpen, setWasOpen] = React.useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setPw("");
+      setReveal(false);
+      setError(null);
+      setDone(null);
+      setCopied(false);
+    }
+  }
+
+  async function run() {
+    if (pw.length < MIN_OWNER_PASSWORD) {
+      setError(`The password needs at least ${MIN_OWNER_PASSWORD} characters.`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const res = await resetTenantUserPassword(tenantId, profileId, pw);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setDone(pw);
+    toast.success(res.message ?? "Password set");
+    router.refresh();
+  }
+
+  async function copy() {
+    if (!done) return;
+    try {
+      await navigator.clipboard.writeText(done);
+      setCopied(true);
+    } catch {
+      // Clipboard needs a secure context; the value is on screen either way.
+      setError("Could not reach the clipboard — copy it from the box above.");
+    }
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        <KeyRound className="size-3.5" /> Reset password
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={done ? `New password for ${name}` : `Reset password for ${name}`}
+        wide={false}
+        error={error}
+        footer={
+          done ? (
+            <Button variant="primary" onClick={() => setOpen(false)}>Done</Button>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onClick={run}
+                disabled={busy || pw.length < MIN_OWNER_PASSWORD}
+              >
+                {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                Set password
+              </Button>
+            </>
+          )
+        }
+      >
+        {done ? (
+          <>
+            <p className="mb-3 text-[0.85rem] text-[var(--text-soft)]">
+              Give this to {name} now — it is not stored anywhere and this is the only
+              time it is shown. They will be held at the change-password screen until
+              they choose their own, after which this one stops working.
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-md border bg-[var(--surface-sunk)] px-2.5 py-2 font-mono text-[0.9rem]">
+                {done}
+              </code>
+              <Button variant="secondary" onClick={copy}>
+                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-[0.85rem] text-[var(--text-soft)]">
+              For when {email ?? name} is locked out and the reset email is not getting
+              through. They are held at the change-password screen until they pick their
+              own, so this password stops working the moment they sign in. The line
+              written into{" "}
+              <strong className="text-[var(--text)]">their audit trail</strong> records
+              that you set one — never what it was.
+            </p>
+            <label className="flex flex-col">
+              <span className="eyebrow mb-1">New password</span>
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <input
+                    autoFocus
+                    type={reveal ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    className={`${INPUT} pr-9`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setReveal((v) => !v)}
+                    aria-label={reveal ? "Hide password" : "Show password"}
+                    className="absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded text-[var(--text-faint)] transition-colors hover:text-[var(--text)]"
+                  >
+                    {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                  </button>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setPw(generatePassword());
+                    setReveal(true);
+                  }}
+                >
+                  <RefreshCw className="size-3.5" /> Generate
+                </Button>
+              </div>
+              <span className="mt-1 text-[0.72rem] text-[var(--text-faint)]">
+                At least {MIN_OWNER_PASSWORD} characters.
+              </span>
+            </label>
+          </>
+        )}
+      </Modal>
+    </>
   );
 }
 

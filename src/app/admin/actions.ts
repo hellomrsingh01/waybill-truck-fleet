@@ -267,6 +267,81 @@ export async function setTenantUserRole(
 }
 
 /**
+ * Set a new password for somebody at a customer company.
+ *
+ * This is the "our owner is locked out and the reset email is not arriving"
+ * call. It is the same bargain as setting the first owner's password at
+ * provisioning, and it is only defensible because of the same second half:
+ * the account is flagged `must_change_password`, the middleware holds that
+ * user at /reset-password on every route, and the reset page clears the flag
+ * in the same `updateUser` call that sets their chosen password. Remove
+ * either piece and the operator is left holding a live customer credential.
+ *
+ * Two things this deliberately does not do: it never writes the password
+ * anywhere but the auth table's hash — the audit line records *that* one was
+ * set, never the value — and it refuses any account that is not a member of
+ * the tenant named in the URL, because the service role would otherwise
+ * happily reset anyone on the platform.
+ */
+export async function resetTenantUserPassword(
+  tenantId: string,
+  profileId: string,
+  password: string,
+): Promise<ActionResult> {
+  try {
+    const { admin, db } = await withPlatformAdmin();
+    if (password.length < MIN_OWNER_PASSWORD) {
+      return fail(`The password needs at least ${MIN_OWNER_PASSWORD} characters.`);
+    }
+
+    // Scope the target to this company before touching auth. Platform admins
+    // hold no profile row in any tenant, so this also keeps the console from
+    // being turned on an operator account.
+    const { data: profile, error: lookupErr } = await db
+      .from("profiles")
+      .select("id, email, full_name")
+      .eq("id", profileId)
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    if (lookupErr) throw lookupErr;
+    if (!profile) return fail("That person is not in this company.");
+
+    const { data: operator } = await db
+      .from("platform_admins")
+      .select("id")
+      .eq("id", profileId)
+      .maybeSingle();
+    if (operator) return fail("That is an operator account — reset it from Supabase, not here.");
+
+    /* GoTrue merges the keys given here into the existing metadata rather than
+       replacing it, so `full_name` survives. The reset page relies on the same
+       merge to clear the flag without losing the name. */
+    const { error } = await db.auth.admin.updateUserById(profile.id, {
+      password,
+      user_metadata: { must_change_password: true },
+    });
+    if (error) throw error;
+
+    await db.rpc("log_platform_access", {
+      p_tenant: tenantId,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+      p_what:
+        `Password reset for ${profile.email ?? profile.full_name}` +
+        " — must change it at next sign-in",
+    });
+
+    revalidatePath(`/admin/tenants/${tenantId}`);
+    return ok(
+      undefined,
+      `Password set for ${profile.full_name}. They will be asked to change it at next sign-in.`,
+    );
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
  * Soft-cancel: records stay, people cannot sign in, subdomain is freed so the
  * same trading name can be provisioned again. Reactivate is not enough after
  * cancel — provision a new company (or restore status + slug manually).

@@ -6,7 +6,7 @@ import { Card, CardHeader, Table, Th, Td, Tr, Badge } from "@/components/ui/prim
 import { money, num, fullDate } from "@/lib/format";
 import { PLAN_ENTITLEMENTS, entitlementsFor, type PlanFeature } from "@/lib/plans";
 import { StatusButton, InviteButton } from "../../provision";
-import { PlanForm, RoleEditor, CancelButton } from "./manage";
+import { PlanForm, RoleEditor, CancelButton, PasswordResetButton } from "./manage";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { SignOutButton } from "../../sign-out";
 
@@ -162,7 +162,7 @@ export default async function TenantDetailPage({
         <Card className="mt-4 overflow-hidden">
           <CardHeader
             title="People"
-            subtitle="Changing a role is written into this company's audit trail under your name. You never set their password."
+            subtitle="Role changes and password resets are written into this company's audit trail under your name. A password you set here is temporary — they must choose their own at next sign-in."
           />
           {(users ?? []).length ? (
             <Table>
@@ -173,6 +173,7 @@ export default async function TenantDetailPage({
                   <Th>Role</Th>
                   <Th>Status</Th>
                   <Th align="right">Joined</Th>
+                  <Th align="right">Access</Th>
                 </tr>
               </thead>
               <tbody>
@@ -195,6 +196,14 @@ export default async function TenantDetailPage({
                     </Td>
                     <Td align="right" className="text-[0.8rem] text-[var(--text-soft)]">
                       {fullDate(u.created_at)}
+                    </Td>
+                    <Td align="right">
+                      <PasswordResetButton
+                        tenantId={tenant.id!}
+                        profileId={u.id}
+                        name={u.full_name}
+                        email={u.email}
+                      />
                     </Td>
                   </Tr>
                 ))}

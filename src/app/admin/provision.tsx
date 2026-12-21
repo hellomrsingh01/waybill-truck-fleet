@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/primitives";
 import { provisionTenant, setTenantStatus, resendOwnerInvite } from "./actions";
 import { PLANS, PLAN_ENTITLEMENTS, defaultVehicleLimit } from "@/lib/plans";
 import { MIN_OWNER_PASSWORD } from "./limits";
+import { generatePassword } from "@/lib/password";
 
 const INPUT =
   "h-9 w-full rounded-md border bg-[var(--surface)] px-2.5 text-[0.875rem] outline-none transition-colors focus:border-brand-400";
@@ -23,16 +24,6 @@ function Field({
       {hint ? <span className="mt-1 text-[0.72rem] text-[var(--text-faint)]">{hint}</span> : null}
     </label>
   );
-}
-
-/** Readable but not guessable: no ambiguous characters, and the entropy comes
- *  from crypto rather than Math.random. */
-function generatePassword() {
-  const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = new Uint32Array(16);
-  crypto.getRandomValues(bytes);
-  const body = Array.from(bytes, (n) => alphabet[n % alphabet.length]).join("");
-  return `${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}-${body.slice(12, 16)}`;
 }
 
 function ModeCard({
