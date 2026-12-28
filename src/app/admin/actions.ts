@@ -343,8 +343,9 @@ export async function resetTenantUserPassword(
 
 /**
  * Soft-cancel: records stay, people cannot sign in, subdomain is freed so the
- * same trading name can be provisioned again. Reactivate is not enough after
- * cancel — provision a new company (or restore status + slug manually).
+ * same trading name can be provisioned again. Plain Reactivate is not enough
+ * afterwards, because the subdomain has gone — `restoreTenant` is the way
+ * back, and it has to claim an address again.
  */
 export async function cancelTenant(
   tenantId: string,
@@ -365,6 +366,101 @@ export async function cancelTenant(
     revalidatePath("/admin");
     revalidatePath(`/admin/tenants/${tenantId}`);
     return ok(undefined, "Company cancelled — records kept, subdomain released");
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Undo a soft-cancel.
+ *
+ * There was no way back from `cancelTenant` by design, not by omission:
+ * cancelling frees the trading subdomain so the same name can be sold to
+ * somebody else, so restoring has to decide what address the company gets
+ * back — and if a new company has since taken it, there is no answer the
+ * database can pick on its own. That is what the slug argument is for.
+ *
+ * Written against the tables rather than as a new SQL function deliberately.
+ * A security-definer RPC has to be applied to every environment before the
+ * button does anything, and the entire point of this button is that restoring
+ * a company should not need a SQL console. Nothing here is weaker for it: the
+ * gate is `requirePlatformAdmin()`, the same one every operator action uses,
+ * and the database still has the last word on both ways this can go wrong —
+ * `tenants_slug_guard` refuses a reserved subdomain and the unique index on
+ * `tenants.slug` refuses a collision, so two operators racing cannot hand one
+ * address to two companies.
+ *
+ * The subdomain is taken first and the status flipped second. A failure then
+ * leaves the company cancelled rather than live on the wrong address.
+ */
+export async function restoreTenant(
+  tenantId: string,
+  slug: string,
+  reason: string,
+): Promise<ActionResult<{ slug: string }>> {
+  try {
+    const { admin, db } = await withPlatformAdmin();
+    if (reason.trim().length < 4) {
+      return fail("Give a reason — it goes into the tenant's own audit trail.");
+    }
+
+    const { data: tenant, error: readErr } = await db
+      .from("tenants")
+      .select("id, name, slug, status")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (readErr) throw readErr;
+    if (!tenant) return fail("Company not found");
+    if (tenant.status !== "cancelled") {
+      return fail(`${tenant.name} is not cancelled — there is nothing to restore.`);
+    }
+
+    // Default to the trading name the cancel took away: cancel appended
+    // `-x-<8 hex of id>` to free it, so stripping that gives it back.
+    const want = (slug.trim() || tenant.slug.replace(/-x-[a-f0-9]+$/, ""))
+      .trim()
+      .toLowerCase();
+
+    if (!/^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?$/.test(want)) {
+      return fail("The subdomain may use lowercase letters, digits and hyphens only.");
+    }
+
+    const [{ data: reserved }, { data: clash }] = await Promise.all([
+      db.from("reserved_slugs").select("slug").eq("slug", want).maybeSingle(),
+      db.from("tenants").select("name").eq("slug", want).neq("id", tenantId).maybeSingle(),
+    ]);
+    if (reserved) return fail(`"${want}" is a reserved subdomain — choose another.`);
+    if (clash) {
+      return fail(`"${want}" now belongs to ${clash.name} — choose another subdomain.`);
+    }
+
+    const { error: slugErr } = await db
+      .from("tenants")
+      .update({ slug: want })
+      .eq("id", tenantId);
+    if (slugErr) throw slugErr;
+
+    // The canonical status path, so the restore is audited the same way every
+    // other status change is.
+    const { error: statusErr } = await db.rpc("set_tenant_status", {
+      p_tenant: tenantId,
+      p_status: "active" as never,
+      p_reason: reason.trim(),
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+    });
+    if (statusErr) throw statusErr;
+
+    await db.rpc("log_platform_access", {
+      p_tenant: tenantId,
+      p_actor: admin.id,
+      p_actor_name: admin.full_name,
+      p_what: `Company restored from cancelled; subdomain reclaimed as ${want}`,
+    });
+
+    revalidatePath("/admin");
+    revalidatePath(`/admin/tenants/${tenantId}`);
+    return ok({ slug: want }, `${tenant.name} is active again at ${want}`);
   } catch (e) {
     return fail(e);
   }

@@ -132,6 +132,21 @@ changes, support access. Do not add an operator path that skips this.
 defaults in one call. Country presets live in `country_templates`; add a row
 rather than branching in code.
 
+**Cancelling a company frees its subdomain**, by appending `-x-<8 hex of id>`
+to the slug so the trading name can be sold again. That is why there is no
+one-click un-cancel: `restoreTenant` has to *claim* an address, and the old one
+may be gone. It offers the stripped name back and lets the operator pick
+another if it clashes.
+
+`restoreTenant` writes to `tenants` directly instead of adding an RPC like its
+neighbours. That is deliberate: a security-definer function has to be applied
+to every environment before the button works, and this button exists so that
+restoring a company does not need a SQL console. The guarantees are unchanged —
+`requirePlatformAdmin()` is the gate, `tenants_slug_guard` still refuses a
+reserved subdomain and the unique index on `tenants.slug` still refuses a
+collision. It sets the slug first and the status second, so a failure leaves
+the company cancelled rather than live on the wrong address.
+
 The first owner gets in one of two ways, chosen per company:
 
 - **Email an invitation** (the default). They set their own password; the

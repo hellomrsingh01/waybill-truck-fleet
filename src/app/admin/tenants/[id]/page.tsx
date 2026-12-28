@@ -5,7 +5,7 @@ import { getPlatformAdmin, withPlatformAdmin } from "@/lib/supabase/admin";
 import { Card, CardHeader, Table, Th, Td, Tr, Badge } from "@/components/ui/primitives";
 import { money, num, fullDate } from "@/lib/format";
 import { PLAN_ENTITLEMENTS, entitlementsFor, type PlanFeature } from "@/lib/plans";
-import { StatusButton, InviteButton } from "../../provision";
+import { StatusButton, InviteButton, RestoreButton } from "../../provision";
 import { PlanForm, RoleEditor, CancelButton, PasswordResetButton } from "./manage";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { SignOutButton } from "../../sign-out";
@@ -107,7 +107,14 @@ export default async function TenantDetailPage({
             ) : null}
             {tenant.status !== "cancelled" ? (
               <CancelButton tenantId={tenant.id!} name={tenant.name!} />
-            ) : null}
+            ) : (
+              <RestoreButton
+                tenantId={tenant.id!}
+                name={tenant.name!}
+                slug={tenant.slug ?? ""}
+                rootDomain={rootDomain}
+              />
+            )}
           </div>
         </div>
 

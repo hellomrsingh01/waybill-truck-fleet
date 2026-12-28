@@ -3,10 +3,10 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Loader2, Ban, Play, Send, Eye, EyeOff, RefreshCw, Mail, KeyRound } from "lucide-react";
+import { Plus, Loader2, Ban, Play, Send, Eye, EyeOff, RefreshCw, Mail, KeyRound, RotateCcw } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/primitives";
-import { provisionTenant, setTenantStatus, resendOwnerInvite } from "./actions";
+import { provisionTenant, setTenantStatus, resendOwnerInvite, restoreTenant } from "./actions";
 import { PLANS, PLAN_ENTITLEMENTS, defaultVehicleLimit } from "@/lib/plans";
 import { MIN_OWNER_PASSWORD } from "./limits";
 import { generatePassword } from "@/lib/password";
@@ -339,6 +339,119 @@ export function StatusButton({
             placeholder={suspending ? "Subscription unpaid for 60 days" : "Account settled"}
             className={INPUT} />
         </label>
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * Bring a cancelled company back.
+ *
+ * The subdomain is the whole reason this needs a dialog rather than a single
+ * click: cancelling released it, so restoring has to claim an address again,
+ * and the old one may since have been sold. It is prefilled with the trading
+ * name the cancel took away and can be edited if that name is gone.
+ */
+export function RestoreButton({
+  tenantId,
+  name,
+  slug,
+  rootDomain,
+}: {
+  tenantId: string;
+  name: string;
+  slug: string;
+  rootDomain: string;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [want, setWant] = React.useState("");
+  const [reason, setReason] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Cancel appended `-x-<8 hex>` to free the trading name; strip it to offer
+  // the original back.
+  const suggested = slug.replace(/-x-[a-f0-9]+$/, "");
+
+  const [wasOpen, setWasOpen] = React.useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setWant(suggested);
+      setReason("");
+      setError(null);
+    }
+  }
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    const res = await restoreTenant(tenantId, want, reason);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    toast.success(res.message ?? "Company restored");
+    setOpen(false);
+    router.refresh();
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="primary" onClick={() => setOpen(true)}>
+        <RotateCcw className="size-3.5" /> Restore company
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={`Restore ${name}`}
+        wide={false}
+        error={error}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onClick={run}
+              disabled={busy || reason.trim().length < 4 || !want.trim()}
+            >
+              {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
+              Restore company
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-3 text-[0.85rem] text-[var(--text-soft)]">
+          Their people will be able to sign in again immediately — every trip, invoice
+          and audit line is still there, untouched by the cancel. Cancelling released
+          the subdomain, so it has to be claimed again below. This reason is written
+          into <strong className="text-[var(--text)]">their own audit trail</strong>{" "}
+          under your name.
+        </p>
+        <div className="flex flex-col gap-3">
+          <Field
+            label="Subdomain"
+            hint={`They will sign in at ${want || "company"}.${rootDomain}. If another company took this name while they were cancelled, pick a different one.`}
+          >
+            <input
+              autoFocus
+              value={want}
+              onChange={(e) => setWant(e.target.value.toLowerCase())}
+              placeholder={suggested}
+              className={INPUT}
+            />
+          </Field>
+          <Field label="Reason">
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Cancelled in error — customer still trading"
+              className={INPUT}
+            />
+          </Field>
+        </div>
       </Modal>
     </>
   );
